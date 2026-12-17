@@ -44,8 +44,8 @@ probabilities), \code{map}, \code{kinship} (a list of LOCO matrices), \code{phen
 Simulates founder allele probabilities for \code{n} individuals, a kinship
 matrix computed from them, and a composition whose ilr coordinates have a
 polygenic part, a residual part, and optionally one QTL. Meant for
-examples and tests; the genotypes are a mosaic of founder haplotypes
-without a real breeding design.
+examples and tests; the genotypes are a mosaic of founder haplotypes,
+switching founder about every 5 markers, without a real breeding design.
 }
 \examples{
 sim <- sim_comp_cross(n = 50, n_chr = 2, seed = 1)

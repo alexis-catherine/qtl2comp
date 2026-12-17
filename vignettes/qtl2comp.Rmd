@@ -51,10 +51,11 @@ missing count, so check that peaks hold over a few values of `delta`.
 ## Scan
 
 `scan1comp()` fits the genetic and residual covariance matrices of the ilr
-coordinates once per chromosome, under the null model with that
+coordinates once per chromosome, by REML under the null model with that
 chromosome's LOCO kinship, then tests the founder effects on all
 coordinates jointly at each marker. Results are `-log10 p`, with
-`(alleles - 1)(D - 1)` degrees of freedom.
+`(alleles - 1)(D - 1)` degrees of freedom. For the X chromosome, pass
+`Xcovar = qtl2::get_x_covar(cross)`; those covariates are used on X only.
 
 ```{r}
 out <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship)
@@ -94,6 +95,9 @@ to centred log-ratio (clr) effects, `V beta`, which do not depend on the
 basis. The difference between two parts' clr effects is the effect on
 that pairwise log-ratio. `carriers` counts the individuals carrying each
 founder allele, worth checking before trusting a rare allele's effect.
+
+When the proportions come from deconvolution, check each peak for
+marker-gene eQTL; see `vignette("marker-screen")`.
 
 ```{r, fig.height = 4}
 peak <- rownames(out)[which.max(out)]

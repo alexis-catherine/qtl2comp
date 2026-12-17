@@ -18,13 +18,21 @@
 #' Zeros in `pheno` are an error; replace them first with
 #' [compcore::comp_replace_zeros()]. Multiplicative replacement works row by
 #' row, so it does not matter which individuals the scan later drops.
-#' The X chromosome is not supported yet.
+#'
+#' On the X chromosome, give `Xcovar` from [qtl2::get_x_covar()]; its
+#' columns are added to the covariates for X only, and the null model is
+#' refitted with them, as in [qtl2::scan1()]. Use genotype probabilities
+#' (or allele probabilities from [qtl2::genoprob_to_alleleprob()]) as for
+#' the autosomes; columns that are not identifiable are dropped from the
+#' test, and the degrees of freedom follow.
 #'
 #' @inheritParams est_comp_vc
 #' @param genoprobs Genotype or allele probabilities from
 #'   [qtl2::calc_genoprob()] or [qtl2::genoprob_to_alleleprob()].
 #' @param kinship Kinship matrix, or a list of LOCO kinship matrices named
 #'   by chromosome, as from [qtl2::calc_kinship()].
+#' @param Xcovar Additive covariates for the X chromosome only, from
+#'   [qtl2::get_x_covar()].
 #' @return A matrix with one row per marker and one column, `-log10 p`, of
 #'   class `scan1comp` and `scan1`, so that [qtl2::find_peaks()] and
 #'   [plot()][plot.scan1comp] work on it. Attributes: `sample_size`, `df`
@@ -42,9 +50,10 @@
 #' qtl2::find_peaks(out, sim$map, threshold = 3)
 #' plot(out, sim$map)
 scan1comp <- function(genoprobs, pheno, kinship, addcovar = NULL,
-                      basis = NULL, max_iter = 2000, tol = 1e-8) {
-  setup <- setup_scan(genoprobs, pheno, kinship, addcovar, basis,
-                      max_iter, tol)
+                      Xcovar = NULL, basis = NULL, reml = TRUE,
+                      max_iter = 2000, tol = 1e-8) {
+  setup <- setup_scan(genoprobs, pheno, kinship, addcovar, basis, reml,
+                      Xcovar, max_iter, tol)
   results <- vector("list", length(setup$chrs))
   df <- results
   for (i in seq_along(setup$chrs)) {
@@ -85,42 +94,59 @@ plot.scan1comp <- function(x, map, col = "#332288",
 
 # Everything a scan needs before looping over markers: checked inputs, the
 # ilr coordinates, and the null fit and rotated data for each chromosome.
-setup_scan <- function(genoprobs, pheno, kinship, addcovar, basis,
-                       max_iter, tol) {
+# On the X chromosome, `Xcovar` joins the covariates, as in qtl2::scan1().
+setup_scan <- function(genoprobs, pheno, kinship, addcovar, basis, reml,
+                       Xcovar, max_iter, tol) {
   genoprobs <- check_genoprobs(genoprobs)
   chrs <- names(genoprobs)
+  is_x <- x_chromosomes(genoprobs)
   single_kinship <- is.matrix(kinship)
   kinship <- check_kinship(kinship, chrs)
   addcovar <- check_covar(addcovar)
+  Xcovar <- if (any(is_x)) check_covar(Xcovar, "Xcovar") else NULL
+  if (any(is_x) && is.null(Xcovar)) {
+    message("Scanning the X chromosome without `Xcovar`; see ",
+            "qtl2::get_x_covar().")
+  }
   pheno <- check_pheno(pheno)
   id_sets <- c(list(rownames(genoprobs[[1]])), lapply(kinship, rownames))
+  if (!is.null(Xcovar)) id_sets <- c(id_sets, list(rownames(Xcovar)))
   ids <- check_ids(pheno, id_sets, addcovar)
   Z <- compcore::comp_ilr(pheno[ids, , drop = FALSE], basis)
   basis <- attr(Z, "basis")
   Z <- unclass(Z)
   attr(Z, "basis") <- NULL
-  C <- covariate_matrix(addcovar, ids)
+  C_auto <- covariate_matrix(addcovar, ids)
+  C_x <- if (is.null(Xcovar)) C_auto else
+    drop_dependent(cbind(C_auto, Xcovar[ids, , drop = FALSE]))
 
   vc <- list()
   prepared <- list()
+  covariates <- list()
+  first_of_kind <- list()
   for (chr in chrs) {
-    if (single_kinship && length(vc)) {
-      # One kinship matrix: the null fit is the same on every chromosome.
-      vc[[chr]] <- vc[[1]]
-      prepared[[chr]] <- prepared[[1]]
+    kind <- if (is_x[[chr]]) "X" else "A"
+    C <- if (is_x[[chr]]) C_x else C_auto
+    covariates[[chr]] <- C
+    if (single_kinship && !is.null(first_of_kind[[kind]])) {
+      # One kinship matrix: the null fit is the same on every chromosome
+      # with the same covariates.
+      vc[[chr]] <- vc[[first_of_kind[[kind]]]]
+      prepared[[chr]] <- prepared[[first_of_kind[[kind]]]]
       next
     }
+    first_of_kind[[kind]] <- chr
     eig <- eigen_kinship(kinship[[chr]][ids, ids])
-    fit <- fit_null(Z, C, eig, max_iter, tol)
+    fit <- fit_null(Z, C, eig, reml, max_iter, tol)
     if (!fit$converged) {
       warning("The null model for chromosome ", chr, " did not converge in ",
               max_iter, " iterations.", call. = FALSE)
     }
-    vc[[chr]] <- fit[c("G", "E", "loglik", "n_iter", "converged")]
+    vc[[chr]] <- fit[c("G", "E", "loglik", "n_iter", "converged", "reml")]
     prepared[[chr]] <- prepare_rotation(Z, C, eig, fit$G, fit$E)
   }
   list(genoprobs = genoprobs, chrs = chrs, ids = ids, basis = basis,
-       Z = Z, C = C, vc = vc, prepared = prepared)
+       Z = Z, covariates = covariates, vc = vc, prepared = prepared)
 }
 
 # Rotate individuals by the kinship eigenvectors and traits by the
