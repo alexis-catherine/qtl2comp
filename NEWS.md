@@ -1,5 +1,8 @@
 # qtl2comp 0.0.0.9000
 
+* The genetic covariance is `2K (x) G`, with `K` from
+  `qtl2::calc_kinship()`, as in `qtl2::est_herit()` and `qtl2::scan1()`.
+  `G` and heritabilities now match qtl2's; scan results do not change.
 * The null model is fitted by REML by default (`reml = TRUE`), as in
   `qtl2::est_herit()`; `reml = FALSE` gives ML.
 * The X chromosome is scanned, with `Xcovar` from `qtl2::get_x_covar()`

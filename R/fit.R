@@ -1,4 +1,4 @@
-# Null model: Z = C B + u + e, with u ~ N(0, K (x) G) and e ~ N(0, I (x) E),
+# Null model: Z = C B + u + e, with u ~ N(0, 2K (x) G) and e ~ N(0, I (x) E),
 # for the n x k matrix Z of ilr coordinates. G and E are unstructured
 # k x k genetic and residual covariance matrices, fitted by maximum
 # likelihood with an EM algorithm on the eigen-rotated data.
@@ -6,7 +6,7 @@
 #' Fit genetic and residual covariance matrices of a composition
 #'
 #' Fits the multivariate linear mixed model `Z = C B + u + e` to the ilr
-#' coordinates `Z` of a composition, with `u ~ N(0, K (x) G)` and
+#' coordinates `Z` of a composition, with `u ~ N(0, 2K (x) G)` and
 #' `e ~ N(0, I (x) E)`, where `K` is the kinship matrix and `G` and `E` are
 #' unstructured covariance matrices among the coordinates. Fitted by
 #' restricted maximum likelihood (REML, the default) or maximum likelihood
@@ -23,9 +23,10 @@
 #' heritability of each pairwise log-ratio follow from
 #' [compcore::variation_matrix()].
 #'
-#' `G` is on the scale of `kinship`. qtl2's kinship has diagonal near 1 in
-#' inbred strains and near 0.5 to 1 in outbred mice; heritabilities that
-#' treat the mean diagonal as 1 are only approximate.
+#' As in [qtl2::est_herit()], the genetic covariance is `2K (x) G`: qtl2's
+#' kinship is a coancestry, and twice it is the additive relationship
+#' matrix. With two parts, `G / (G + E)` is the heritability
+#' `qtl2::est_herit()` gives for the single log-ratio.
 #'
 #' @param pheno Matrix of proportions, one row per individual (ids as row
 #'   names) and one column per part. Rows are closed to sum to 1. Zeros are
@@ -110,10 +111,12 @@ drop_dependent <- function(C) {
   C[, keep, drop = FALSE]
 }
 
-# Eigen-decomposition of the kinship matrix, the rotation that makes
-# individuals independent: U'u ~ N(0, diag(d) (x) G).
+# Eigen-decomposition of twice the kinship matrix, the rotation that makes
+# individuals independent: U'u ~ N(0, diag(d) (x) G). qtl2's kinship is a
+# probability of sharing an allele (a coancestry); twice it is the additive
+# relationship matrix, which qtl2::est_herit() and qtl2::scan1() use too.
 eigen_kinship <- function(K) {
-  e <- eigen(K, symmetric = TRUE)
+  e <- eigen(2 * K, symmetric = TRUE)
   list(U = e$vectors, d = pmax(e$values, 0))
 }
 
