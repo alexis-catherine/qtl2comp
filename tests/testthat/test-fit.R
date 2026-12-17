@@ -45,7 +45,7 @@ test_that("with two parts the fit matches qtl2's ML heritability", {
   z <- compcore::comp_ilr(sim$pheno)
   h2 <- qtl2::est_herit(matrix(z, dimnames = list(rownames(z), "z")), K,
                         reml = FALSE)
-  expect_equal(unname(vc$G / (vc$G + vc$E)), unname(as.numeric(h2)),
+  expect_equal(as.numeric(vc$G / (vc$G + vc$E)), as.numeric(h2),
                tolerance = 1e-3)
 })
 
