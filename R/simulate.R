@@ -13,6 +13,9 @@
 #' @param n_markers Markers per chromosome, 1 cM apart.
 #' @param parts Mean composition, named by part.
 #' @param h2 Share of variance in each ilr coordinate that is polygenic.
+#'   The polygenic part is drawn from `N(0, h2 * 2K)`, the scale
+#'   [est_comp_vc()] fits, so `G = h2 * I` and `E = (1 - h2) * I`. The
+#'   realised share differs a little because `diag(2K)` is not exactly 1.
 #' @param qtl_effect Effect on each ilr coordinate of each founder allele
 #'   dose at the QTL: a `n_founders x (D-1)` matrix, or `NULL` for no QTL.
 #'   The default puts a QTL in the middle of chromosome 1 with founders A
@@ -69,7 +72,7 @@ sim_comp_cross <- function(n = 200, n_chr = 3, n_markers = 50,
     K <- overall_kinship(genoprobs)
     basis <- compcore::comp_ilr_basis(D, parts = names(parts))
     mu <- as.numeric(compcore::comp_ilr(rbind(parts), basis))
-    L <- chol(K + diag(1e-6, n))
+    L <- chol(2 * K + diag(1e-6, n))
     polygenic <- crossprod(L, matrix(stats::rnorm(n * k), n)) * sqrt(h2)
     residual <- matrix(stats::rnorm(n * k), n) * sqrt(1 - h2)
     Z <- matrix(mu, n, k, byrow = TRUE) + polygenic + residual

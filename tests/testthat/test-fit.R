@@ -1,5 +1,5 @@
 test_that("the EM fit reaches the maximum of the dense likelihood", {
-  sim <- sim_small(n = 40, parts = c(a = 0.5, b = 0.3, c = 0.2))
+  sim <- sim_small(n = 40, seed = 4, parts = c(a = 0.5, b = 0.3, c = 0.2))
   K <- sim$kinship[["1"]]
   vc <- est_comp_vc(sim$pheno, K, reml = FALSE, tol = 1e-12,
                     max_iter = 20000)

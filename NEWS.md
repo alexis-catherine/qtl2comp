@@ -14,6 +14,8 @@
 * `sim_comp_cross()` switches founder about every 5 markers rather than
   30, so its polygenic term no longer shows up as peaks under LOCO
   kinship, and its default QTL is larger (effect 1 rather than 0.6).
+  Its polygenic part is drawn with `2K`, so `h2` is on the scale
+  `est_comp_vc()` reports.
 
 * First version: `est_comp_vc()`, `scan1comp()`, `scan1comp_perm()`,
   `scan1comp_coef()` and `sim_comp_cross()`, ported from the multivariate
