@@ -1,0 +1,37 @@
+Package: qtl2comp
+Title: QTL Mapping of Compositional Traits with 'qtl2'
+Version: 0.0.0.9000
+Authors@R:
+    person("Alexis", "Garretson", email = "alexis.garretson@genetics.utah.edu",
+           role = c("aut", "cre"))
+Description: Genome scans for compositional traits (parts of a whole,
+    such as cell-type proportions or body composition) in multi-parent
+    and recombinant inbred mouse populations, built on 'qtl2' (Broman et
+    al. 2019 <doi:10.1534/genetics.118.301595>). Proportions are mapped to
+    isometric log-ratio coordinates (Egozcue et al. 2003
+    <doi:10.1023/A:1023818214614>) and scanned jointly with a multivariate
+    linear mixed model with unstructured genetic and residual covariance
+    matrices, so the test does not depend on the choice of log-ratio
+    basis. Founder effects are reported as centred log-ratio effects.
+License: GPL-3
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Depends:
+    R (>= 4.1.0)
+Imports:
+    compcore,
+    qtl2 (>= 0.28),
+    graphics,
+    stats,
+    withr
+Suggests:
+    knitr,
+    rmarkdown,
+    testthat (>= 3.0.0)
+Remotes:
+    alexis-catherine/compcore
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+URL: https://alexisgarretson.com/qtl2comp/, https://github.com/alexis-catherine/qtl2comp
+BugReports: https://github.com/alexis-catherine/qtl2comp/issues
+RoxygenNote: 7.3.1

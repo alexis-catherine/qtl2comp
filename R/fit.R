@@ -1,0 +1,227 @@
+# Null model: Z = C B + u + e, with u ~ N(0, K (x) G) and e ~ N(0, I (x) E),
+# for the n x k matrix Z of ilr coordinates. G and E are unstructured
+# k x k genetic and residual covariance matrices, fitted by maximum
+# likelihood with an EM algorithm on the eigen-rotated data.
+
+#' Fit genetic and residual covariance matrices of a composition
+#'
+#' Fits the multivariate linear mixed model `Z = C B + u + e` to the ilr
+#' coordinates `Z` of a composition, with `u ~ N(0, K (x) G)` and
+#' `e ~ N(0, I (x) E)`, where `K` is the kinship matrix and `G` and `E` are
+#' unstructured covariance matrices among the coordinates. Fitted by maximum
+#' likelihood with an EM algorithm. This is the null model that
+#' [scan1comp()] fits on each chromosome.
+#'
+#' Because `G` and `E` are unstructured, the fit is equivariant: under
+#' another basis the estimates are `Q' G Q` and `Q' E Q`, and the
+#' log-likelihood is unchanged. Basis-free summaries such as the
+#' heritability of each pairwise log-ratio follow from
+#' [compcore::variation_matrix()].
+#'
+#' `G` is on the scale of `kinship`. qtl2's kinship has diagonal near 1 in
+#' inbred strains and near 0.5 to 1 in outbred mice; heritabilities that
+#' treat the mean diagonal as 1 are only approximate.
+#'
+#' @param pheno Matrix of proportions, one row per individual (ids as row
+#'   names) and one column per part. Rows are closed to sum to 1. Zeros are
+#'   an error: replace them first with [compcore::comp_replace_zeros()].
+#' @param kinship Kinship matrix, as from [qtl2::calc_kinship()].
+#' @param addcovar Optional numeric matrix of additive covariates with ids
+#'   as row names. An intercept is always included.
+#' @param basis ilr basis from [compcore::comp_ilr_basis()] or
+#'   [compcore::comp_sbp_basis()]. Defaults to the pivot basis.
+#' @param max_iter,tol Maximum EM iterations, and the relative change in
+#'   log-likelihood that counts as converged.
+#' @references
+#' Varadhan R, Roland C (2008). Simple and globally convergent methods for
+#' accelerating the convergence of any EM algorithm. Scandinavian Journal
+#' of Statistics 35:335-353. \doi{10.1111/j.1467-9469.2007.00585.x}
+#' @return An object of class `comp_vc`: a list with `G`, `E` (ilr scale),
+#'   `B` (fixed effects), `loglik`, `n_iter`, `converged`, `basis` and `ids`.
+#' @family scans
+#' @export
+#' @examples
+#' sim <- sim_comp_cross(n = 80, n_chr = 1, seed = 1)
+#' vc <- est_comp_vc(sim$pheno, sim$kinship[["1"]])
+#' vc
+#' # heritability of every pairwise log-ratio
+#' compcore::variation_matrix(vc$G, vc$basis) /
+#'   compcore::variation_matrix(vc$G + vc$E, vc$basis)
+est_comp_vc <- function(pheno, kinship, addcovar = NULL, basis = NULL,
+                        max_iter = 2000, tol = 1e-8) {
+  pheno <- check_pheno(pheno)
+  if (!is.matrix(kinship)) {
+    stop("`kinship` must be a single matrix here.", call. = FALSE)
+  }
+  addcovar <- check_covar(addcovar)
+  ids <- check_ids(pheno, list(rownames(kinship)), addcovar)
+  Z <- compcore::comp_ilr(pheno[ids, , drop = FALSE], basis)
+  basis <- attr(Z, "basis")
+  C <- covariate_matrix(addcovar, ids)
+  fit <- fit_null(unclass(Z), C, eigen_kinship(kinship[ids, ids]),
+                  max_iter, tol)
+  fit$basis <- basis
+  fit$ids <- ids
+  class(fit) <- "comp_vc"
+  fit
+}
+
+#' @export
+print.comp_vc <- function(x, ...) {
+  cat("Genetic and residual covariance of", ncol(x$G) + 1, "parts,",
+      length(x$ids), "individuals; log-likelihood", round(x$loglik, 2),
+      "after", x$n_iter, "EM iterations",
+      if (!x$converged) "(not converged)", "\n")
+  Tg <- compcore::variation_matrix(x$G, x$basis)
+  Tp <- compcore::variation_matrix(x$G + x$E, x$basis)
+  pr <- which(upper.tri(Tg), arr.ind = TRUE)
+  h2 <- Tg[pr] / Tp[pr]
+  names(h2) <- paste0(rownames(Tg)[pr[, 1]], "/", colnames(Tg)[pr[, 2]])
+  cat("Heritability of pairwise log-ratios:\n")
+  print(round(h2, 3))
+  invisible(x)
+}
+
+# ---- internal helpers
+
+# Intercept plus covariates for the individuals in `ids`, dropping
+# covariate columns that are constant there.
+covariate_matrix <- function(addcovar, ids) {
+  C <- matrix(1, length(ids), 1, dimnames = list(ids, "intercept"))
+  if (is.null(addcovar)) return(C)
+  X <- addcovar[ids, , drop = FALSE]
+  X <- X[, apply(X, 2, stats::sd) > 0, drop = FALSE]
+  cbind(C, X)
+}
+
+# Eigen-decomposition of the kinship matrix, the rotation that makes
+# individuals independent: U'u ~ N(0, diag(d) (x) G).
+eigen_kinship <- function(K) {
+  e <- eigen(K, symmetric = TRUE)
+  list(U = e$vectors, d = pmax(e$values, 0))
+}
+
+inverse_sqrt <- function(M) {
+  e <- eigen((M + t(M)) / 2, symmetric = TRUE)
+  e$vectors %*% diag(1 / sqrt(pmax(e$values, 1e-10)), nrow(M)) %*%
+    t(e$vectors)
+}
+
+# Simultaneous diagonalisation: T E T' = I and T G T' = diag(lambda). After
+# rotating individuals by U and traits by T, every value is independent
+# with variance d_i lambda_k + 1.
+diagonalise <- function(G, E) {
+  E_isqrt <- inverse_sqrt(E)
+  e <- eigen(E_isqrt %*% G %*% E_isqrt, symmetric = TRUE)
+  list(T = t(e$vectors) %*% E_isqrt, lambda = pmax(e$values, 0))
+}
+
+# EM for G and E, accelerated with SQUAREM (Varadhan and Roland 2008),
+# since plain EM crawls when G is near the boundary. Each EM step also
+# re-estimates the fixed effects by GLS.
+fit_null <- function(Z, C, eig, max_iter = 2000, tol = 1e-8) {
+  n <- nrow(Z)
+  data <- list(Zr = crossprod(eig$U, Z), Cr = crossprod(eig$U, C),
+               d = eig$d, n = n, k = ncol(Z))
+
+  # Start with the OLS residual covariance split evenly.
+  P0 <- crossprod(qr.resid(qr(C), Z)) / n
+  current <- list(G = P0 / 2 / mean(eig$d), E = P0 / 2)
+  step <- em_step(current, data)
+  loglik_old <- step$loglik
+  converged <- FALSE
+  n_iter <- 0
+  while (n_iter < max_iter) {
+    # Two EM steps, then a step along the extrapolated path; fall back to
+    # the second EM step if the extrapolation is worse or not positive
+    # definite.
+    first <- step$next_par
+    second_step <- em_step(first, data)
+    second <- second_step$next_par
+    n_iter <- n_iter + 2
+    r <- pack(first) - pack(current)
+    v <- pack(second) - pack(first) - r
+    alpha <- -sqrt(sum(r^2)) / max(sqrt(sum(v^2)), 1e-300)
+    alpha <- min(alpha, -1)
+    jump <- unpack(pack(current) - 2 * alpha * r + alpha^2 * v, data$k)
+    proposal <- second
+    if (is_pd(jump$G, allow_zero = TRUE) && is_pd(jump$E)) {
+      jump_step <- em_step(jump, data)
+      n_iter <- n_iter + 1
+      if (jump_step$loglik >= second_step$loglik) {
+        proposal <- jump_step$next_par
+      }
+    }
+    current <- proposal
+    step <- em_step(current, data)
+    if (abs(step$loglik - loglik_old) < tol * abs(step$loglik)) {
+      converged <- TRUE
+      break
+    }
+    loglik_old <- step$loglik
+  }
+  G <- current$G
+  E <- current$E
+  B <- step$B
+  dimnames(G) <- dimnames(E) <- list(colnames(Z), colnames(Z))
+  dimnames(B) <- list(colnames(C), colnames(Z))
+  list(G = G, E = E, B = B, loglik = step$loglik, n_iter = n_iter,
+       converged = converged)
+}
+
+# One EM step from G and E: the log-likelihood at G and E, the GLS fixed
+# effects, and the updated G and E.
+em_step <- function(par, data) {
+  d <- data$d
+  k <- data$k
+  n <- data$n
+  has_genetic <- d > 1e-8
+  rot <- diagonalise(par$G, par$E)
+  T_inv <- solve(rot$T)
+  Zt <- data$Zr %*% t(rot$T)
+  V <- outer(d, rot$lambda) + 1
+  resid <- Zt
+  Bt <- matrix(0, ncol(data$Cr), k)
+  for (j in seq_len(k)) {
+    wfit <- stats::lm.wfit(data$Cr, Zt[, j], 1 / V[, j])
+    resid[, j] <- wfit$residuals
+    Bt[, j] <- wfit$coefficients
+  }
+  loglik <- -0.5 * (n * k * log(2 * pi) + sum(log(V)) + sum(resid^2 / V) +
+                      n * as.numeric(determinant(par$E)$modulus))
+
+  # E step: posterior means and variances of the genetic and residual
+  # parts of each rotated value. Both posterior variances are
+  # d lambda / V.
+  post_var <- outer(d, rot$lambda) / V
+  mean_g <- post_var * resid
+  mean_e <- resid / V
+  S_g <- crossprod(mean_g[has_genetic, , drop = FALSE] /
+                     sqrt(d[has_genetic])) +
+    diag(colSums(post_var[has_genetic, , drop = FALSE] / d[has_genetic]), k)
+  S_e <- crossprod(mean_e) + diag(colSums(post_var), k)
+
+  # M step, back in the original coordinates.
+  G <- T_inv %*% (S_g / sum(has_genetic)) %*% t(T_inv)
+  E <- T_inv %*% (S_e / n) %*% t(T_inv)
+  list(loglik = loglik, B = Bt %*% t(T_inv),
+       next_par = list(G = (G + t(G)) / 2, E = (E + t(E)) / 2))
+}
+
+pack <- function(par) c(par$G[upper.tri(par$G, TRUE)],
+                        par$E[upper.tri(par$E, TRUE)])
+
+unpack <- function(x, k) {
+  m <- k * (k + 1) / 2
+  fill <- function(v) {
+    M <- matrix(0, k, k)
+    M[upper.tri(M, TRUE)] <- v
+    M + t(M) - diag(diag(M), k)
+  }
+  list(G = fill(x[seq_len(m)]), E = fill(x[m + seq_len(m)]))
+}
+
+is_pd <- function(M, allow_zero = FALSE) {
+  ev <- eigen(M, symmetric = TRUE, only.values = TRUE)$values
+  if (allow_zero) all(ev >= 0) else all(ev > 1e-10)
+}
