@@ -1,0 +1,12 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^dev$
+^\.github$
+^doc$
+^Meta$
+^vignettes/.*\.Rmd\.orig$
+^README\.Rmd$
+^_pkgdown\.yml$
+^pkgdown$
+^docs$
+^LICENSE\.md$

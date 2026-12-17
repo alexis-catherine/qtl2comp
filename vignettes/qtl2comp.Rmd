@@ -1,0 +1,97 @@
+---
+title: "Get started"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Get started}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
+                      fig.height = 3.5)
+```
+
+qtl2comp maps QTL for compositional traits, such as cell-type proportions
+from deconvolved expression data, in populations analysed with R/qtl2. A
+composition of `D` parts is mapped to `D - 1` isometric log-ratio (ilr)
+coordinates with compcore and scanned jointly with a multivariate linear
+mixed model.
+
+```{r}
+library(qtl2comp)
+```
+
+## Data
+
+`sim_comp_cross()` makes a small data set in the shape qtl2 uses: allele
+probabilities by chromosome, a marker map, LOCO kinship matrices and a
+matrix of proportions with individual ids as row names. It has one QTL in
+the middle of chromosome 1, at which founders A and B raise the share of
+cardiomyocytes against the other cell types.
+
+```{r}
+sim <- sim_comp_cross(n = 200, n_chr = 3, seed = 1)
+round(head(sim$pheno), 3)
+```
+
+Log-ratios need positive parts. With real data, replace zeros first. The
+multiplicative method works row by row, so later subsetting does not
+change it.
+
+```{r, eval = FALSE}
+pheno <- compcore::comp_replace_zeros(pheno, delta = 1e-3)
+```
+
+## Scan
+
+`scan1comp()` fits the genetic and residual covariance matrices of the ilr
+coordinates once per chromosome, under the null model with that
+chromosome's LOCO kinship, then tests the founder effects on all
+coordinates jointly at each marker. Results are `-log10 p`, with
+`(alleles - 1)(D - 1)` degrees of freedom.
+
+```{r}
+out <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship)
+plot(out, sim$map)
+```
+
+The result does not depend on the ilr basis. A balance basis built for its
+meaning gives the same values as the default pivot basis.
+
+```{r}
+partition <- cbind(c(1, -1, -1, -1), c(0, 1, 1, -1), c(0, 1, -1, 0))
+rownames(partition) <- colnames(sim$pheno)
+balance <- compcore::comp_sbp_basis(partition)
+out_b <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship, basis = balance)
+max(abs(unclass(out_b) - unclass(out)))
+```
+
+## Thresholds
+
+Genome-wide thresholds come from permutations; use at least 1,000. In
+related samples, such as DO mice from several generations, permuting
+genotype rows is only approximate. With replicates of inbred strains, pass
+`perm_blocks` so that whole strains are permuted.
+
+```{r}
+perm <- scan1comp_perm(sim$genoprobs, sim$pheno, sim$kinship, n_perm = 50,
+                       seed = 1)
+thr <- summary(perm, alpha = 0.05)
+qtl2::find_peaks(out, sim$map, threshold = thr)
+```
+
+## Founder effects
+
+`scan1comp_coef()` estimates the founder effects at a marker and maps them
+to centred log-ratio (clr) effects, `V beta`, which do not depend on the
+basis. The difference between two parts' clr effects is the effect on
+that pairwise log-ratio. `carriers` counts the individuals carrying each
+founder allele, worth checking before trusting a rare allele's effect.
+
+```{r, fig.height = 4}
+peak <- rownames(out)[which.max(out)]
+eff <- scan1comp_coef(sim$genoprobs, sim$pheno, sim$kinship, marker = peak)
+eff
+plot(eff)
+```
