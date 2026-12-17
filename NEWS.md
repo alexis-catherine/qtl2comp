@@ -1,5 +1,13 @@
 # qtl2comp 0.0.0.9000
 
+* The null model is fitted by REML by default (`reml = TRUE`), as in
+  `qtl2::est_herit()`; `reml = FALSE` gives ML.
+* The X chromosome is scanned, with `Xcovar` from `qtl2::get_x_covar()`
+  added to the covariates on X only.
+* `find_marker_genes()` and `screen_marker_eqtl()` flag composition QTL
+  that coincide with cis or trans eQTL of marker genes, for compositions
+  estimated by deconvolution.
+
 * First version: `est_comp_vc()`, `scan1comp()`, `scan1comp_perm()`,
   `scan1comp_coef()` and `sim_comp_cross()`, ported from the multivariate
   LMM of the CC DO cell-type composition project (35_mvlmm_ilr.R), with
