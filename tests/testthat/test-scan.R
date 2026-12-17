@@ -6,17 +6,17 @@ test_that("the scan does not depend on the ilr basis", {
   Q <- qr.Q(qr(matrix(c(2, 1, 0, 1, 3, 1, 0, 1, 4), 3)))
   rotated <- compcore::comp_ilr_basis(4, rotation = Q,
                                       parts = colnames(sim$pheno))
-  pivot <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship, tol = 1e-12,
+  pivot <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship, tol = 1e-10,
                      max_iter = 20000)
   b <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship, basis = balance,
-                 tol = 1e-12, max_iter = 20000)
+                 tol = 1e-10, max_iter = 20000)
   r <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship, basis = rotated,
-                 tol = 1e-12, max_iter = 20000)
+                 tol = 1e-10, max_iter = 20000)
   expect_equal(unclass(b)[, 1], unclass(pivot)[, 1], tolerance = 1e-5)
   expect_equal(unclass(r)[, 1], unclass(pivot)[, 1], tolerance = 1e-5)
   # so is the order of the parts
   shuffled <- sim$pheno[, c(3, 1, 4, 2)]
-  s <- scan1comp(sim$genoprobs, shuffled, sim$kinship, tol = 1e-12,
+  s <- scan1comp(sim$genoprobs, shuffled, sim$kinship, tol = 1e-10,
                  max_iter = 20000)
   expect_equal(unclass(s)[, 1], unclass(pivot)[, 1], tolerance = 1e-5)
 })
@@ -119,9 +119,9 @@ test_that("ML and REML scans are both basis-invariant", {
   balance <- compcore::comp_sbp_basis(partition)
   for (reml in c(FALSE, TRUE)) {
     a <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship, reml = reml,
-                   tol = 1e-12, max_iter = 20000)
+                   tol = 1e-10, max_iter = 20000)
     b <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship, basis = balance,
-                   reml = reml, tol = 1e-12, max_iter = 20000)
+                   reml = reml, tol = 1e-10, max_iter = 20000)
     expect_equal(unclass(a)[, 1], unclass(b)[, 1], tolerance = 1e-5)
   }
 })

@@ -7,6 +7,10 @@
 * `find_marker_genes()` and `screen_marker_eqtl()` flag composition QTL
   that coincide with cis or trans eQTL of marker genes, for compositions
   estimated by deconvolution.
+* `summary()` of `scan1comp_perm()` output works without loading qtl2.
+* `sim_comp_cross()` switches founder about every 5 markers rather than
+  30, so its polygenic term no longer shows up as peaks under LOCO
+  kinship, and its default QTL is larger (effect 1 rather than 0.6).
 
 * First version: `est_comp_vc()`, `scan1comp()`, `scan1comp_perm()`,
   `scan1comp_coef()` and `sim_comp_cross()`, ported from the multivariate

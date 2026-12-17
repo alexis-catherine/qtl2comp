@@ -30,6 +30,7 @@
 #'   of class `scan1perm`, so that [qtl2::summary_scan1perm()] gives
 #'   thresholds. The seed is in `attr(x, "seed")`.
 #' @family scans
+#' @importFrom qtl2 summary_scan1perm
 #' @export
 #' @examples
 #' sim <- sim_comp_cross(n = 60, n_chr = 2, seed = 1)

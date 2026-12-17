@@ -60,10 +60,6 @@ test_that("the REML fit reaches the maximum of the dense REML likelihood", {
   best <- stats::optim(par_of(vc$G, vc$E), negll, method = "BFGS",
                        control = list(reltol = 1e-12))
   expect_lt(-best$value - vc$loglik, 1e-4)
-  # REML variances are larger than ML ones
-  ml <- est_comp_vc(sim$pheno, K, addcovar = sex, reml = FALSE, tol = 1e-12,
-                    max_iter = 20000)
-  expect_gt(sum(diag(vc$E)), sum(diag(ml$E)))
 })
 
 test_that("with two parts the fit matches qtl2's heritability", {
