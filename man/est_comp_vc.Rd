@@ -39,7 +39,7 @@ An object of class \code{comp_vc}: a list with \code{G}, \code{E} (ilr scale),
 }
 \description{
 Fits the multivariate linear mixed model \verb{Z = C B + u + e} to the ilr
-coordinates \code{Z} of a composition, with \verb{u ~ N(0, K (x) G)} and
+coordinates \code{Z} of a composition, with \verb{u ~ N(0, 2K (x) G)} and
 \verb{e ~ N(0, I (x) E)}, where \code{K} is the kinship matrix and \code{G} and \code{E} are
 unstructured covariance matrices among the coordinates. Fitted by
 restricted maximum likelihood (REML, the default) or maximum likelihood
@@ -57,9 +57,10 @@ log-likelihood is unchanged. Basis-free summaries such as the
 heritability of each pairwise log-ratio follow from
 \code{\link[compcore:variation_matrix]{compcore::variation_matrix()}}.
 
-\code{G} is on the scale of \code{kinship}. qtl2's kinship has diagonal near 1 in
-inbred strains and near 0.5 to 1 in outbred mice; heritabilities that
-treat the mean diagonal as 1 are only approximate.
+As in \code{\link[qtl2:est_herit]{qtl2::est_herit()}}, the genetic covariance is \verb{2K (x) G}: qtl2's
+kinship is a coancestry, and twice it is the additive relationship
+matrix. With two parts, \code{G / (G + E)} is the heritability
+\code{qtl2::est_herit()} gives for the single log-ratio.
 }
 \examples{
 sim <- sim_comp_cross(n = 80, n_chr = 1, seed = 1)
