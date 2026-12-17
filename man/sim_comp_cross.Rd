@@ -24,7 +24,10 @@ sim_comp_cross(
 
 \item{parts}{Mean composition, named by part.}
 
-\item{h2}{Share of variance in each ilr coordinate that is polygenic.}
+\item{h2}{Share of variance in each ilr coordinate that is polygenic.
+The polygenic part is drawn from \verb{N(0, h2 * 2K)}, the scale
+\code{\link[=est_comp_vc]{est_comp_vc()}} fits, so \code{G = h2 * I} and \code{E = (1 - h2) * I}. The
+realised share differs a little because \verb{diag(2K)} is not exactly 1.}
 
 \item{qtl_effect}{Effect on each ilr coordinate of each founder allele
 dose at the QTL: a \verb{n_founders x (D-1)} matrix, or \code{NULL} for no QTL.

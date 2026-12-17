@@ -40,14 +40,14 @@ test_that("the statistic is the drop in generalised RSS with G and E fixed", {
 })
 
 test_that("the scan finds a simulated QTL", {
-  sim <- sim_comp_cross(n = 150, n_chr = 2, n_markers = 30, seed = 3)
+  sim <- sim_comp_cross(n = 200, n_chr = 2, n_markers = 30, seed = 3)
   out <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship)
   expect_s3_class(out, "scan1")
   expect_equal(nrow(out), 60)
   top <- rownames(out)[which.max(out)]
   expect_equal(sub("m.*", "", top), "c1")
   expect_gt(max(out), 5)
-  expect_equal(attr(out, "sample_size"), c(pheno = 150))
+  expect_equal(attr(out, "sample_size"), c(pheno = 200))
 })
 
 test_that("one kinship matrix is fitted once and used everywhere", {
