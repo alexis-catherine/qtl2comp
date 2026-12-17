@@ -42,7 +42,7 @@
 #' @export
 #' @examples
 #' sim <- sim_comp_cross(n = 80, n_chr = 1, seed = 1)
-#' vc <- est_comp_vc(sim$pheno, sim$kinship)
+#' vc <- est_comp_vc(sim$pheno, sim$kinship[["1"]])
 #' vc
 #' # heritability of every pairwise log-ratio
 #' compcore::variation_matrix(vc$G, vc$basis) /

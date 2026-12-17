@@ -23,7 +23,7 @@ test_that("the scan does not depend on the ilr basis", {
 
 test_that("the statistic is the drop in generalised RSS with G and E fixed", {
   sim <- sim_small(n = 30, parts = c(a = 0.5, b = 0.3, c = 0.2))
-  out <- scan1comp(sim$genoprobs["1"], sim$pheno, sim$kinship)
+  out <- scan1comp(chr_subset(sim$genoprobs, "1"), sim$pheno, sim$kinship)
   vc <- attr(out, "vc")[["1"]]
   K <- sim$kinship[["1"]]
   Z <- unclass(compcore::comp_ilr(sim$pheno, attr(out, "basis")))
