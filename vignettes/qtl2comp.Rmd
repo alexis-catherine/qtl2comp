@@ -31,7 +31,7 @@ the middle of chromosome 1, at which founders A and B raise the share of
 cardiomyocytes against the other cell types.
 
 ```{r}
-sim <- sim_comp_cross(n = 200, n_chr = 3, seed = 1)
+sim <- sim_comp_cross(n = 300, n_chr = 3, h2 = 0.1, seed = 5)
 round(head(sim$pheno), 3)
 ```
 
@@ -42,6 +42,11 @@ change it.
 ```{r, eval = FALSE}
 pheno <- compcore::comp_replace_zeros(pheno, delta = 1e-3)
 ```
+
+Zeros in deconvolved proportions reflect estimation error rather than a
+missing count, so check that peaks hold over a few values of `delta`.
+`vignette("compositional-primer", package = "compcore")` shows how much
+`delta` can change log-ratio variances.
 
 ## Scan
 
@@ -57,7 +62,8 @@ plot(out, sim$map)
 ```
 
 The result does not depend on the ilr basis. A balance basis built for its
-meaning gives the same values as the default pivot basis.
+meaning gives the same values as the default pivot basis, up to the
+convergence tolerance of the fit.
 
 ```{r}
 partition <- cbind(c(1, -1, -1, -1), c(0, 1, 1, -1), c(0, 1, -1, 0))
@@ -95,3 +101,12 @@ eff <- scan1comp_coef(sim$genoprobs, sim$pheno, sim$kinship, marker = peak)
 eff
 plot(eff)
 ```
+
+## Further reading
+
+* `vignette("joint-scans")` compares the joint scan with one scan per
+  part.
+* `vignette("heritability")` turns the null fit into heritabilities and
+  genetic correlations on the log-ratio and proportion scales.
+* `vignette("strain-panels")` maps a composition in a panel of inbred
+  strains with replicate mice, with permutations by strain.
