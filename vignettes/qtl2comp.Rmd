@@ -31,7 +31,7 @@ the middle of chromosome 1, at which founders A and B raise the share of
 cardiomyocytes against the other cell types.
 
 ```{r}
-sim <- sim_comp_cross(n = 300, n_chr = 3, h2 = 0.1, seed = 5)
+sim <- sim_comp_cross(n = 200, n_chr = 3, seed = 1)
 round(head(sim$pheno), 3)
 ```
 
@@ -114,3 +114,5 @@ plot(eff)
   genetic correlations on the log-ratio and proportion scales.
 * `vignette("strain-panels")` maps a composition in a panel of inbred
   strains with replicate mice, with permutations by strain.
+* `vignette("marker-screen")` checks peaks in deconvolved proportions for
+  marker-gene eQTL.

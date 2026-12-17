@@ -20,7 +20,7 @@ to show what the joint test changes.
 ```{r setup}
 library(qtl2comp)
 library(compcore)
-sim <- sim_comp_cross(n = 300, n_chr = 3, h2 = 0.1, seed = 5)
+sim <- sim_comp_cross(n = 200, n_chr = 3, seed = 1)
 ```
 
 In the simulation, founders A and B at the middle of chromosome 1 raise

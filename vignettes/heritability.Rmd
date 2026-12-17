@@ -87,9 +87,10 @@ round(props$h2, 3)
 round(props$rG, 2)
 ```
 
-Proportion-scale heritabilities differ from log-ratio ones, most for the
-rarest part (immune cells, about 5% here), whose share can barely move in
-absolute terms. The genetic correlations of the proportions are partly
+Proportion-scale heritabilities differ from log-ratio ones, and from part
+to part, although every log-ratio has the same true heritability: each
+proportion is a nonlinear function of all the coordinates, so its genetic
+and residual variances are not in a fixed ratio. The genetic correlations of the proportions are partly
 forced by closure: the genetic covariances of each part with all the
 others add up to minus its own genetic variance. Report them only when the
 question is about the percentages as measured.
