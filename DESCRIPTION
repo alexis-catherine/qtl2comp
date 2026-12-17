@@ -29,7 +29,7 @@ Suggests:
     rmarkdown,
     testthat (>= 3.0.0)
 Remotes:
-    alexis-catherine/compcore@claude/project-thread-etk6xr
+    alexis-catherine/compcore
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 URL: https://alexisgarretson.com/qtl2comp/, https://github.com/alexis-catherine/qtl2comp
