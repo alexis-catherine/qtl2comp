@@ -25,10 +25,12 @@ library(compcore)
 
 ## Fit
 
-Simulate 400 mice with four cell types and no QTL. In `sim_comp_cross()`
-the genetic and residual covariance matrices are `h2 I` and `(1 - h2) I`,
-so every log-ratio has heritability `h2` on the scale of the kinship
-matrix.
+Simulate 400 mice with four cell types and no QTL. `sim_comp_cross()`
+draws the polygenic part of the ilr coordinates with covariance
+`K (x) h2 I` and the residual with `I (x) (1 - h2) I`. qtl2comp, like
+qtl2, writes the genetic covariance as `2K (x) G` (see below), so the
+true `G` is `(h2 / 2) I`, and every log-ratio has true heritability
+`(h2 / 2) / (h2 / 2 + 1 - h2)`, 0.25 for `h2 = 0.4`.
 
 ```{r fit}
 sim <- sim_comp_cross(n = 400, n_chr = 3, h2 = 0.4, qtl_effect = NULL,
@@ -42,16 +44,18 @@ The printout gives the heritability of every pairwise log-ratio,
 `variation_matrix(G) / variation_matrix(G + E)`. None of these depends on
 the ilr basis.
 
-`G` is on the scale of the kinship matrix. qtl2's kinship is the
-probability that two alleles are shared, so its diagonal is near 1 in
-inbred strains and between 0.5 and 1 in outbred mice. Here it averages
+As in `qtl2::est_herit()`, the genetic covariance among mice is
+`2K (x) G`: qtl2's kinship `K` is the probability that two alleles are
+shared, and twice it is the additive relationship matrix. With two parts,
+`G / (G + E)` is the heritability `qtl2::est_herit()` gives for the single
+log-ratio. The diagonal of `2K` is 1 plus the inbreeding coefficient, so 2
+in inbred strains; here it averages
 
 ```{r kinship-diagonal}
-mean(diag(K))
+mean(diag(2 * K))
 ```
 
-and heritabilities that treat it as 1 are approximate in the same
-proportion.
+and the genetic variance of a typical mouse is that multiple of `G`.
 
 ## Log-ratios chosen in advance
 
@@ -67,7 +71,7 @@ W <- parse_logratios(c("CM/Fib+Endo+Immune", "Fib/Endo", "Immune/Endo"),
 round(logratio_summaries(vc$G, vc$G + vc$E, vc$basis, W), 3)
 ```
 
-The true heritability of every log-ratio is 0.4. Two log-ratios that share
+The true heritability of every log-ratio is 0.25. Two log-ratios that share
 a part are genetically correlated even when `G` is a multiple of the
 identity, because they share that part's variation: here the true genetic
 correlations are 0 for the first two pairs and 0.5 for `Fib/Endo` with
