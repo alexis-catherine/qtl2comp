@@ -17,3 +17,11 @@ test_that("clr effects sum to zero, are basis-free and find the QTL alleles", {
   expect_error(scan1comp_coef(sim$genoprobs, sim$pheno, sim$kinship, "nope"),
                "not in `genoprobs`")
 })
+
+test_that("chr_subset() keeps one chromosome and its attributes", {
+  sim <- sim_small(n = 20)
+  one <- chr_subset(sim$genoprobs, "2")
+  expect_named(one, "2")
+  expect_s3_class(one, "calc_genoprob")
+  expect_equal(attr(one, "is_x_chr"), c(`2` = FALSE))
+})

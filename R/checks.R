@@ -130,3 +130,16 @@ check_pheno <- function(pheno) {
   }
   pheno
 }
+
+# One chromosome of `genoprobs`, keeping its attributes. qtl2's `[` method
+# reads x[chr] as individuals, so subset the list directly.
+chr_subset <- function(genoprobs, chr) {
+  out <- unclass(genoprobs)[chr]
+  for (a in setdiff(names(attributes(genoprobs)), "names")) {
+    attr(out, a) <- attr(genoprobs, a)
+  }
+  if (!is.null(attr(out, "is_x_chr"))) {
+    attr(out, "is_x_chr") <- attr(genoprobs, "is_x_chr")[chr]
+  }
+  out
+}

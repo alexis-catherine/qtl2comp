@@ -40,7 +40,7 @@ scan1comp_coef <- function(genoprobs, pheno, kinship, marker,
   if (is.list(kinship) && !is.matrix(kinship)) {
     kinship <- check_kinship(kinship, chr)
   }
-  setup <- setup_scan(genoprobs[chr], pheno, kinship, addcovar, basis,
+  setup <- setup_scan(chr_subset(genoprobs, chr), pheno, kinship, addcovar, basis,
                       max_iter, tol)
   ids <- setup$ids
   probs <- setup$genoprobs[[chr]][ids, , marker]
