@@ -27,8 +27,8 @@
 #' top <- rownames(out)[which.max(out)]
 #' scan1comp_coef(sim$genoprobs, sim$pheno, sim$kinship, marker = top)
 scan1comp_coef <- function(genoprobs, pheno, kinship, marker,
-                           addcovar = NULL, basis = NULL,
-                           max_iter = 2000, tol = 1e-8) {
+                           addcovar = NULL, Xcovar = NULL, basis = NULL,
+                           reml = TRUE, max_iter = 2000, tol = 1e-8) {
   genoprobs <- check_genoprobs(genoprobs)
   chr <- NA_character_
   for (c in names(genoprobs)) {
@@ -40,8 +40,8 @@ scan1comp_coef <- function(genoprobs, pheno, kinship, marker,
   if (is.list(kinship) && !is.matrix(kinship)) {
     kinship <- check_kinship(kinship, chr)
   }
-  setup <- setup_scan(chr_subset(genoprobs, chr), pheno, kinship, addcovar, basis,
-                      max_iter, tol)
+  setup <- setup_scan(chr_subset(genoprobs, chr), pheno, kinship, addcovar,
+                      basis, reml, Xcovar, max_iter, tol)
   ids <- setup$ids
   probs <- setup$genoprobs[[chr]][ids, , marker]
   eig <- eigen_kinship(if (is.matrix(kinship)) kinship[ids, ids] else
@@ -52,7 +52,7 @@ scan1comp_coef <- function(genoprobs, pheno, kinship, marker,
   # probabilities sum to 1, so they replace the intercept.
   rot <- diagonalise(vc$G, vc$E)
   Zt <- crossprod(eig$U, setup$Z) %*% t(rot$T)
-  X <- cbind(setup$C[, -1, drop = FALSE], probs)
+  X <- cbind(setup$covariates[[chr]][, -1, drop = FALSE], probs)
   Xr <- crossprod(eig$U, X)
   Bt <- matrix(0, ncol(X), length(rot$lambda),
                dimnames = list(colnames(X), NULL))

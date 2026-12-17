@@ -25,12 +25,12 @@ eff <- scan1comp_coef(sim$genoprobs, sim$pheno, sim$kinship,
 plot(eff)
 ```
 
-See `vignette("qtl2comp")`.
+See `vignette("qtl2comp")` and, for deconvolved cell types,
+`vignette("marker-screen")`.
 
 ## Possible future additions
 
-- X chromosome support.
-- REML for the null covariance matrices.
 - Scans of single named log-ratios.
 - A scan across a grid of zero-replacement values.
-- A marker-gene eQTL screen for compositions from deconvolution.
+- Separate X chromosome permutation thresholds.
+- Leave-marker-out deconvolution checks for flagged peaks.

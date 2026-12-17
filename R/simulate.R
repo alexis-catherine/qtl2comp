@@ -5,14 +5,17 @@
 #' Simulates founder allele probabilities for `n` individuals, a kinship
 #' matrix computed from them, and a composition whose ilr coordinates have a
 #' polygenic part, a residual part, and optionally one QTL. Meant for
-#' examples and tests; the genotypes are a mosaic of founder haplotypes
-#' without a real breeding design.
+#' examples and tests; the genotypes are a mosaic of founder haplotypes,
+#' switching founder about every 5 markers, without a real breeding design.
 #'
 #' @param n Number of individuals.
 #' @param n_chr Number of chromosomes.
 #' @param n_markers Markers per chromosome, 1 cM apart.
 #' @param parts Mean composition, named by part.
 #' @param h2 Share of variance in each ilr coordinate that is polygenic.
+#'   The polygenic part is drawn from `N(0, h2 * 2K)`, the scale
+#'   [est_comp_vc()] fits, so `G = h2 * I` and `E = (1 - h2) * I`. The
+#'   realised share differs a little because `diag(2K)` is not exactly 1.
 #' @param qtl_effect Effect on each ilr coordinate of each founder allele
 #'   dose at the QTL: a `n_founders x (D-1)` matrix, or `NULL` for no QTL.
 #'   The default puts a QTL in the middle of chromosome 1 with founders A
@@ -39,7 +42,7 @@ sim_comp_cross <- function(n = 200, n_chr = 3, n_markers = 50,
   k <- D - 1
   if (identical(qtl_effect, "default")) {
     qtl_effect <- matrix(0, n_founders, k)
-    qtl_effect[1:2, 1] <- 0.6
+    qtl_effect[1:2, 1] <- 1
   }
   founders <- LETTERS[seq_len(n_founders)]
   ids <- paste0("ind", seq_len(n))
@@ -69,7 +72,7 @@ sim_comp_cross <- function(n = 200, n_chr = 3, n_markers = 50,
     K <- overall_kinship(genoprobs)
     basis <- compcore::comp_ilr_basis(D, parts = names(parts))
     mu <- as.numeric(compcore::comp_ilr(rbind(parts), basis))
-    L <- chol(K + diag(1e-6, n))
+    L <- chol(2 * K + diag(1e-6, n))
     polygenic <- crossprod(L, matrix(stats::rnorm(n * k), n)) * sqrt(h2)
     residual <- matrix(stats::rnorm(n * k), n) * sqrt(1 - h2)
     Z <- matrix(mu, n, k, byrow = TRUE) + polygenic + residual
@@ -88,12 +91,14 @@ sim_comp_cross <- function(n = 200, n_chr = 3, n_markers = 50,
 # ---- internal helpers
 
 # One haplotype along a chromosome: founder indicators that switch founder
-# at random about every 30 markers.
+# at random about every 5 markers. Short blocks spread the polygenic term
+# over many loci, so that with LOCO kinship no single marker carries a
+# large share of it.
 mosaic <- function(n_founders, n_markers) {
   out <- matrix(0, n_founders, n_markers)
   current <- sample.int(n_founders, 1)
   for (m in seq_len(n_markers)) {
-    if (stats::runif(1) < 1 / 30) current <- sample.int(n_founders, 1)
+    if (stats::runif(1) < 1 / 5) current <- sample.int(n_founders, 1)
     out[current, m] <- 1
   }
   out

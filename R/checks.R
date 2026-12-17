@@ -3,8 +3,7 @@
 
 # Genotype probabilities as from qtl2::calc_genoprob() or
 # qtl2::genoprob_to_alleleprob(): a list of individuals x genotypes x
-# markers arrays, one per chromosome. The X chromosome needs its own
-# covariates and is not supported yet.
+# markers arrays, one per chromosome.
 check_genoprobs <- function(genoprobs) {
   if (!is.list(genoprobs) || !length(genoprobs) ||
       !all(vapply(genoprobs, function(a) is.array(a) && length(dim(a)) == 3,
@@ -16,13 +15,6 @@ check_genoprobs <- function(genoprobs) {
   if (is.null(names(genoprobs))) {
     stop("`genoprobs` must have chromosome names.", call. = FALSE)
   }
-  is_x <- attr(genoprobs, "is_x_chr")
-  if (!is.null(is_x) && any(is_x[names(genoprobs)], na.rm = TRUE)) {
-    x_chr <- names(genoprobs)[is_x[names(genoprobs)] %in% TRUE]
-    stop("The X chromosome is not supported yet; drop it with ",
-         "genoprobs[, \"-", x_chr[1], "\"] or genoprobs[, qtl2::chr_names(",
-         "genoprobs)[!attr(genoprobs, \"is_x_chr\")]].", call. = FALSE)
-  }
   for (chr in names(genoprobs)) {
     if (is.null(rownames(genoprobs[[chr]]))) {
       stop("`genoprobs` for chromosome ", chr, " has no individual ids.",
@@ -30,6 +22,14 @@ check_genoprobs <- function(genoprobs) {
     }
   }
   genoprobs
+}
+
+# TRUE for each chromosome qtl2 marks as X.
+x_chromosomes <- function(genoprobs) {
+  is_x <- attr(genoprobs, "is_x_chr")
+  out <- stats::setNames(rep(FALSE, length(genoprobs)), names(genoprobs))
+  if (!is.null(is_x)) out[] <- is_x[names(genoprobs)] %in% TRUE
+  out
 }
 
 # Kinship: one matrix, or a list of LOCO matrices named by chromosome as
@@ -55,18 +55,18 @@ check_kinship <- function(kinship, chrs) {
 }
 
 # Covariates as a numeric matrix with individual ids as row names.
-check_covar <- function(addcovar) {
+check_covar <- function(addcovar, arg = "addcovar") {
   if (is.null(addcovar)) return(NULL)
   if (is.data.frame(addcovar)) {
     if (!all(vapply(addcovar, is.numeric, logical(1)))) {
-      stop("`addcovar` must be numeric; build factors into columns with ",
+      stop("`", arg, "` must be numeric; build factors into columns with ",
            "model.matrix() first.", call. = FALSE)
     }
     addcovar <- as.matrix(addcovar)
   }
   if (!is.matrix(addcovar) || !is.numeric(addcovar) ||
       is.null(rownames(addcovar))) {
-    stop("`addcovar` must be a numeric matrix with individual ids as row ",
+    stop("`", arg, "` must be a numeric matrix with individual ids as row ",
          "names.", call. = FALSE)
   }
   addcovar

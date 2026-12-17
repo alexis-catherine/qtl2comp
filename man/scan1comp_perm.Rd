@@ -9,7 +9,9 @@ scan1comp_perm(
   pheno,
   kinship,
   addcovar = NULL,
+  Xcovar = NULL,
   basis = NULL,
+  reml = TRUE,
   n_perm = 1000,
   perm_strata = NULL,
   perm_blocks = NULL,
@@ -32,8 +34,13 @@ by chromosome, as from \code{\link[qtl2:calc_kinship]{qtl2::calc_kinship()}}.}
 \item{addcovar}{Optional numeric matrix of additive covariates with ids
 as row names. An intercept is always included.}
 
+\item{Xcovar}{Additive covariates for the X chromosome only, from
+\code{\link[qtl2:get_x_covar]{qtl2::get_x_covar()}}.}
+
 \item{basis}{ilr basis from \code{\link[compcore:comp_ilr_basis]{compcore::comp_ilr_basis()}} or
 \code{\link[compcore:comp_sbp_basis]{compcore::comp_sbp_basis()}}. Defaults to the pivot basis.}
+
+\item{reml}{If \code{TRUE} (default), fit by REML; otherwise by ML.}
 
 \item{n_perm}{Number of permutations.}
 
@@ -64,6 +71,8 @@ model is fitted once, as in the scan. Use at least 1,000 permutations
 for a 5\% threshold.
 }
 \details{
+The X chromosome, if present, is included in the genome-wide maximum.
+
 In related samples, such as DO mice from several generations, permuting
 genotypes ignores the kinship structure, so the thresholds are
 approximate. With replicate mice of inbred strains, give \code{perm_blocks}

@@ -24,7 +24,10 @@ sim_comp_cross(
 
 \item{parts}{Mean composition, named by part.}
 
-\item{h2}{Share of variance in each ilr coordinate that is polygenic.}
+\item{h2}{Share of variance in each ilr coordinate that is polygenic.
+The polygenic part is drawn from \verb{N(0, h2 * 2K)}, the scale
+\code{\link[=est_comp_vc]{est_comp_vc()}} fits, so \code{G = h2 * I} and \code{E = (1 - h2) * I}. The
+realised share differs a little because \verb{diag(2K)} is not exactly 1.}
 
 \item{qtl_effect}{Effect on each ilr coordinate of each founder allele
 dose at the QTL: a \verb{n_founders x (D-1)} matrix, or \code{NULL} for no QTL.
@@ -44,8 +47,8 @@ probabilities), \code{map}, \code{kinship} (a list of LOCO matrices), \code{phen
 Simulates founder allele probabilities for \code{n} individuals, a kinship
 matrix computed from them, and a composition whose ilr coordinates have a
 polygenic part, a residual part, and optionally one QTL. Meant for
-examples and tests; the genotypes are a mosaic of founder haplotypes
-without a real breeding design.
+examples and tests; the genotypes are a mosaic of founder haplotypes,
+switching founder about every 5 markers, without a real breeding design.
 }
 \examples{
 sim <- sim_comp_cross(n = 50, n_chr = 2, seed = 1)
