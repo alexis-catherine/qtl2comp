@@ -8,9 +8,14 @@
 #' Fits the multivariate linear mixed model `Z = C B + u + e` to the ilr
 #' coordinates `Z` of a composition, with `u ~ N(0, K (x) G)` and
 #' `e ~ N(0, I (x) E)`, where `K` is the kinship matrix and `G` and `E` are
-#' unstructured covariance matrices among the coordinates. Fitted by maximum
-#' likelihood with an EM algorithm. This is the null model that
-#' [scan1comp()] fits on each chromosome.
+#' unstructured covariance matrices among the coordinates. Fitted by
+#' restricted maximum likelihood (REML, the default) or maximum likelihood
+#' with an EM algorithm. This is the null model that [scan1comp()] fits on
+#' each chromosome.
+#'
+#' ML estimates of `G` and `E` are biased downward by the fixed effects,
+#' which matters with many covariates such as DO generation or batch. REML
+#' removes that bias, as in [qtl2::est_herit()], and is the default.
 #'
 #' Because `G` and `E` are unstructured, the fit is equivariant: under
 #' another basis the estimates are `Q' G Q` and `Q' E Q`, and the
@@ -30,6 +35,7 @@
 #'   as row names. An intercept is always included.
 #' @param basis ilr basis from [compcore::comp_ilr_basis()] or
 #'   [compcore::comp_sbp_basis()]. Defaults to the pivot basis.
+#' @param reml If `TRUE` (default), fit by REML; otherwise by ML.
 #' @param max_iter,tol Maximum EM iterations, and the relative change in
 #'   log-likelihood that counts as converged.
 #' @references
@@ -37,7 +43,8 @@
 #' accelerating the convergence of any EM algorithm. Scandinavian Journal
 #' of Statistics 35:335-353. \doi{10.1111/j.1467-9469.2007.00585.x}
 #' @return An object of class `comp_vc`: a list with `G`, `E` (ilr scale),
-#'   `B` (fixed effects), `loglik`, `n_iter`, `converged`, `basis` and `ids`.
+#'   `B` (fixed effects), `loglik` (restricted with REML), `n_iter`,
+#'   `converged`, `reml`, `basis` and `ids`.
 #' @family scans
 #' @export
 #' @examples
@@ -48,7 +55,7 @@
 #' compcore::variation_matrix(vc$G, vc$basis) /
 #'   compcore::variation_matrix(vc$G + vc$E, vc$basis)
 est_comp_vc <- function(pheno, kinship, addcovar = NULL, basis = NULL,
-                        max_iter = 2000, tol = 1e-8) {
+                        reml = TRUE, max_iter = 2000, tol = 1e-8) {
   pheno <- check_pheno(pheno)
   if (!is.matrix(kinship)) {
     stop("`kinship` must be a single matrix here.", call. = FALSE)
@@ -58,7 +65,7 @@ est_comp_vc <- function(pheno, kinship, addcovar = NULL, basis = NULL,
   Z <- compcore::comp_ilr(pheno[ids, , drop = FALSE], basis)
   basis <- attr(Z, "basis")
   C <- covariate_matrix(addcovar, ids)
-  fit <- fit_null(unclass(Z), C, eigen_kinship(kinship[ids, ids]),
+  fit <- fit_null(unclass(Z), C, eigen_kinship(kinship[ids, ids]), reml,
                   max_iter, tol)
   fit$basis <- basis
   fit$ids <- ids
@@ -69,7 +76,8 @@ est_comp_vc <- function(pheno, kinship, addcovar = NULL, basis = NULL,
 #' @export
 print.comp_vc <- function(x, ...) {
   cat("Genetic and residual covariance of", ncol(x$G) + 1, "parts,",
-      length(x$ids), "individuals; log-likelihood", round(x$loglik, 2),
+      length(x$ids), "individuals;", if (x$reml) "REML" else "ML",
+      "log-likelihood", round(x$loglik, 2),
       "after", x$n_iter, "EM iterations",
       if (!x$converged) "(not converged)", "\n")
   Tg <- compcore::variation_matrix(x$G, x$basis)
@@ -92,6 +100,14 @@ covariate_matrix <- function(addcovar, ids) {
   X <- addcovar[ids, , drop = FALSE]
   X <- X[, apply(X, 2, stats::sd) > 0, drop = FALSE]
   cbind(C, X)
+}
+
+# Drop covariate columns that are linear combinations of earlier ones, as
+# when Xcovar repeats sex from addcovar.
+drop_dependent <- function(C) {
+  q <- qr(C)
+  keep <- sort(q$pivot[seq_len(q$rank)])
+  C[, keep, drop = FALSE]
 }
 
 # Eigen-decomposition of the kinship matrix, the rotation that makes
@@ -119,10 +135,10 @@ diagonalise <- function(G, E) {
 # EM for G and E, accelerated with SQUAREM (Varadhan and Roland 2008),
 # since plain EM crawls when G is near the boundary. Each EM step also
 # re-estimates the fixed effects by GLS.
-fit_null <- function(Z, C, eig, max_iter = 2000, tol = 1e-8) {
+fit_null <- function(Z, C, eig, reml = TRUE, max_iter = 2000, tol = 1e-8) {
   n <- nrow(Z)
   data <- list(Zr = crossprod(eig$U, Z), Cr = crossprod(eig$U, C),
-               d = eig$d, n = n, k = ncol(Z))
+               d = eig$d, n = n, k = ncol(Z), reml = reml)
 
   # Start with the OLS residual covariance split evenly.
   P0 <- crossprod(qr.resid(qr(C), Z)) / n
@@ -166,40 +182,60 @@ fit_null <- function(Z, C, eig, max_iter = 2000, tol = 1e-8) {
   dimnames(G) <- dimnames(E) <- list(colnames(Z), colnames(Z))
   dimnames(B) <- list(colnames(C), colnames(Z))
   list(G = G, E = E, B = B, loglik = step$loglik, n_iter = n_iter,
-       converged = converged)
+       converged = converged, reml = reml)
 }
 
 # One EM step from G and E: the log-likelihood at G and E, the GLS fixed
-# effects, and the updated G and E.
+# effects, and the updated G and E. With `data$reml`, the E step also
+# integrates over the fixed effects (flat prior), which adds a leverage term
+# to each posterior variance, and the log-likelihood is the restricted one.
 em_step <- function(par, data) {
   d <- data$d
   k <- data$k
   n <- data$n
+  p <- ncol(data$Cr)
   has_genetic <- d > 1e-8
   rot <- diagonalise(par$G, par$E)
   T_inv <- solve(rot$T)
   Zt <- data$Zr %*% t(rot$T)
   V <- outer(d, rot$lambda) + 1
   resid <- Zt
-  Bt <- matrix(0, ncol(data$Cr), k)
+  leverage <- matrix(0, n, k)
+  logdet_CWC <- 0
+  Bt <- matrix(0, p, k)
   for (j in seq_len(k)) {
-    wfit <- stats::lm.wfit(data$Cr, Zt[, j], 1 / V[, j])
-    resid[, j] <- wfit$residuals
-    Bt[, j] <- wfit$coefficients
+    sw <- 1 / sqrt(V[, j])
+    q <- qr(sw * data$Cr)
+    Bt[, j] <- qr.coef(q, sw * Zt[, j])
+    resid[, j] <- Zt[, j] - data$Cr %*% Bt[, j]
+    leverage[, j] <- rowSums(qr.Q(q)^2)
+    logdet_CWC <- logdet_CWC + 2 * sum(log(abs(diag(qr.R(q)))))
   }
-  loglik <- -0.5 * (n * k * log(2 * pi) + sum(log(V)) + sum(resid^2 / V) +
-                      n * as.numeric(determinant(par$E)$modulus))
+  logdet_E <- as.numeric(determinant(par$E)$modulus)
+  loglik <- if (data$reml) {
+    -0.5 * ((n - p) * k * log(2 * pi) + (n - p) * logdet_E + sum(log(V)) +
+              sum(resid^2 / V) + logdet_CWC)
+  } else {
+    -0.5 * (n * k * log(2 * pi) + n * logdet_E + sum(log(V)) +
+              sum(resid^2 / V))
+  }
 
   # E step: posterior means and variances of the genetic and residual
-  # parts of each rotated value. Both posterior variances are
-  # d lambda / V.
-  post_var <- outer(d, rot$lambda) / V
-  mean_g <- post_var * resid
+  # parts of each rotated value. Under ML both posterior variances are
+  # d lambda / V; REML adds the uncertainty in the fixed effects.
+  DL <- outer(d, rot$lambda)
+  post_var_g <- DL / V
+  post_var_e <- DL / V
+  if (data$reml) {
+    post_var_g <- post_var_g + DL^2 * leverage / V
+    post_var_e <- post_var_e + leverage / V
+  }
+  mean_g <- DL / V * resid
   mean_e <- resid / V
   S_g <- crossprod(mean_g[has_genetic, , drop = FALSE] /
                      sqrt(d[has_genetic])) +
-    diag(colSums(post_var[has_genetic, , drop = FALSE] / d[has_genetic]), k)
-  S_e <- crossprod(mean_e) + diag(colSums(post_var), k)
+    diag(colSums(post_var_g[has_genetic, , drop = FALSE] / d[has_genetic]), k)
+  S_e <- crossprod(mean_e) + diag(colSums(post_var_e), k)
 
   # M step, back in the original coordinates.
   G <- T_inv %*% (S_g / sum(has_genetic)) %*% t(T_inv)

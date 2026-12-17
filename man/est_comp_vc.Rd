@@ -9,6 +9,7 @@ est_comp_vc(
   kinship,
   addcovar = NULL,
   basis = NULL,
+  reml = TRUE,
   max_iter = 2000,
   tol = 1e-08
 )
@@ -26,22 +27,30 @@ as row names. An intercept is always included.}
 \item{basis}{ilr basis from \code{\link[compcore:comp_ilr_basis]{compcore::comp_ilr_basis()}} or
 \code{\link[compcore:comp_sbp_basis]{compcore::comp_sbp_basis()}}. Defaults to the pivot basis.}
 
+\item{reml}{If \code{TRUE} (default), fit by REML; otherwise by ML.}
+
 \item{max_iter, tol}{Maximum EM iterations, and the relative change in
 log-likelihood that counts as converged.}
 }
 \value{
 An object of class \code{comp_vc}: a list with \code{G}, \code{E} (ilr scale),
-\code{B} (fixed effects), \code{loglik}, \code{n_iter}, \code{converged}, \code{basis} and \code{ids}.
+\code{B} (fixed effects), \code{loglik} (restricted with REML), \code{n_iter},
+\code{converged}, \code{reml}, \code{basis} and \code{ids}.
 }
 \description{
 Fits the multivariate linear mixed model \verb{Z = C B + u + e} to the ilr
 coordinates \code{Z} of a composition, with \verb{u ~ N(0, K (x) G)} and
 \verb{e ~ N(0, I (x) E)}, where \code{K} is the kinship matrix and \code{G} and \code{E} are
-unstructured covariance matrices among the coordinates. Fitted by maximum
-likelihood with an EM algorithm. This is the null model that
-\code{\link[=scan1comp]{scan1comp()}} fits on each chromosome.
+unstructured covariance matrices among the coordinates. Fitted by
+restricted maximum likelihood (REML, the default) or maximum likelihood
+with an EM algorithm. This is the null model that \code{\link[=scan1comp]{scan1comp()}} fits on
+each chromosome.
 }
 \details{
+ML estimates of \code{G} and \code{E} are biased downward by the fixed effects,
+which matters with many covariates such as DO generation or batch. REML
+removes that bias, as in \code{\link[qtl2:est_herit]{qtl2::est_herit()}}, and is the default.
+
 Because \code{G} and \code{E} are unstructured, the fit is equivariant: under
 another basis the estimates are \verb{Q' G Q} and \verb{Q' E Q}, and the
 log-likelihood is unchanged. Basis-free summaries such as the

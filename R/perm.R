@@ -8,6 +8,8 @@
 #' model is fitted once, as in the scan. Use at least 1,000 permutations
 #' for a 5% threshold.
 #'
+#' The X chromosome, if present, is included in the genome-wide maximum.
+#'
 #' In related samples, such as DO mice from several generations, permuting
 #' genotypes ignores the kinship structure, so the thresholds are
 #' approximate. With replicate mice of inbred strains, give `perm_blocks`
@@ -35,14 +37,15 @@
 #'                        n_perm = 20, seed = 1)
 #' summary(perm, alpha = 0.2)
 scan1comp_perm <- function(genoprobs, pheno, kinship, addcovar = NULL,
-                           basis = NULL, n_perm = 1000, perm_strata = NULL,
+                           Xcovar = NULL, basis = NULL, reml = TRUE,
+                           n_perm = 1000, perm_strata = NULL,
                            perm_blocks = NULL, seed = NULL,
                            max_iter = 2000, tol = 1e-8) {
   if (!is.null(perm_strata) && !is.null(perm_blocks)) {
     stop("Give `perm_strata` or `perm_blocks`, not both.", call. = FALSE)
   }
-  setup <- setup_scan(genoprobs, pheno, kinship, addcovar, basis,
-                      max_iter, tol)
+  setup <- setup_scan(genoprobs, pheno, kinship, addcovar, basis, reml,
+                      Xcovar, max_iter, tol)
   ids <- setup$ids
   strata <- check_perm_groups(perm_strata, ids, "perm_strata")
   blocks <- check_perm_groups(perm_blocks, ids, "perm_blocks")

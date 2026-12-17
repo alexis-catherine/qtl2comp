@@ -82,9 +82,6 @@ test_that("bad inputs give clear errors", {
   zeros[1:2, "Immune"] <- 0
   expect_error(scan1comp(sim$genoprobs, zeros, sim$kinship),
                "2 zero\\(s\\): Immune \\(2\\).*comp_replace_zeros")
-  gp <- sim$genoprobs
-  attr(gp, "is_x_chr") <- c(`1` = FALSE, `2` = TRUE)
-  expect_error(scan1comp(gp, sim$pheno, sim$kinship), "X chromosome")
   bad_ids <- sim$pheno
   rownames(bad_ids) <- paste0("x", seq_len(nrow(bad_ids)))
   expect_error(scan1comp(sim$genoprobs, bad_ids, sim$kinship), "ids match")
@@ -95,4 +92,36 @@ test_that("bad inputs give clear errors", {
   extra <- rbind(sim$pheno, extra = c(0.25, 0.25, 0.25, 0.25))
   expect_message(scan1comp(sim$genoprobs, extra, sim$kinship),
                  "Using 30 of 31 individuals")
+})
+
+test_that("Xcovar enters the model on the X chromosome only", {
+  sim <- sim_small(n = 40)
+  gp <- sim$genoprobs
+  attr(gp, "is_x_chr") <- c(`1` = FALSE, `2` = TRUE)
+  sex <- matrix(rep(0:1, 20), dimnames = list(rownames(sim$pheno), "sex"))
+  out <- scan1comp(gp, sim$pheno, sim$kinship, Xcovar = sex)
+  auto <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship)
+  with_sex <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship,
+                        addcovar = sex)
+  on_1 <- grepl("^c1m", rownames(out))
+  expect_equal(unclass(out)[on_1, 1], unclass(auto)[on_1, 1])
+  expect_equal(unclass(out)[!on_1, 1], unclass(with_sex)[!on_1, 1])
+  # sex in both addcovar and Xcovar is dropped once, not an error
+  both <- scan1comp(gp, sim$pheno, sim$kinship, addcovar = sex, Xcovar = sex)
+  expect_equal(unclass(both)[!on_1, 1], unclass(with_sex)[!on_1, 1])
+  expect_message(scan1comp(gp, sim$pheno, sim$kinship), "get_x_covar")
+})
+
+test_that("ML and REML scans are both basis-invariant", {
+  sim <- sim_small(n = 50)
+  partition <- cbind(c(1, -1, -1, -1), c(0, 1, 1, -1), c(0, 1, -1, 0))
+  rownames(partition) <- colnames(sim$pheno)
+  balance <- compcore::comp_sbp_basis(partition)
+  for (reml in c(FALSE, TRUE)) {
+    a <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship, reml = reml,
+                   tol = 1e-12, max_iter = 20000)
+    b <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship, basis = balance,
+                   reml = reml, tol = 1e-12, max_iter = 20000)
+    expect_equal(unclass(a)[, 1], unclass(b)[, 1], tolerance = 1e-5)
+  }
 })

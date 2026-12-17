@@ -10,7 +10,9 @@ scan1comp_coef(
   kinship,
   marker,
   addcovar = NULL,
+  Xcovar = NULL,
   basis = NULL,
+  reml = TRUE,
   max_iter = 2000,
   tol = 1e-08
 )
@@ -31,8 +33,13 @@ by chromosome, as from \code{\link[qtl2:calc_kinship]{qtl2::calc_kinship()}}.}
 \item{addcovar}{Optional numeric matrix of additive covariates with ids
 as row names. An intercept is always included.}
 
+\item{Xcovar}{Additive covariates for the X chromosome only, from
+\code{\link[qtl2:get_x_covar]{qtl2::get_x_covar()}}.}
+
 \item{basis}{ilr basis from \code{\link[compcore:comp_ilr_basis]{compcore::comp_ilr_basis()}} or
 \code{\link[compcore:comp_sbp_basis]{compcore::comp_sbp_basis()}}. Defaults to the pivot basis.}
+
+\item{reml}{If \code{TRUE} (default), fit by REML; otherwise by ML.}
 
 \item{max_iter, tol}{Maximum EM iterations, and the relative change in
 log-likelihood that counts as converged.}
