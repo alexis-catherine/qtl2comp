@@ -26,11 +26,10 @@ library(compcore)
 ## Fit
 
 Simulate 400 mice with four cell types and no QTL. `sim_comp_cross()`
-draws the polygenic part of the ilr coordinates with covariance
-`K (x) h2 I` and the residual with `I (x) (1 - h2) I`. qtl2comp, like
-qtl2, writes the genetic covariance as `2K (x) G` (see below), so the
-true `G` is `(h2 / 2) I`, and every log-ratio has true heritability
-`(h2 / 2) / (h2 / 2 + 1 - h2)`, 0.25 for `h2 = 0.4`.
+draws the ilr coordinates with genetic covariance `2K (x) h2 I` and
+residual covariance `I (x) (1 - h2) I`, on the same scale as
+`est_comp_vc()` (see below), so every log-ratio has true heritability
+`h2`.
 
 ```{r fit}
 sim <- sim_comp_cross(n = 400, n_chr = 3, h2 = 0.4, qtl_effect = NULL,
@@ -71,7 +70,7 @@ W <- parse_logratios(c("CM/Fib+Endo+Immune", "Fib/Endo", "Immune/Endo"),
 round(logratio_summaries(vc$G, vc$G + vc$E, vc$basis, W), 3)
 ```
 
-The true heritability of every log-ratio is 0.25. Two log-ratios that share
+The true heritability of every log-ratio is 0.4. Two log-ratios that share
 a part are genetically correlated even when `G` is a multiple of the
 identity, because they share that part's variation: here the true genetic
 correlations are 0 for the first two pairs and 0.5 for `Fib/Endo` with
