@@ -1,0 +1,47 @@
+url: https://alexisgarretson.com/qtl2comp/
+
+template:
+  bootstrap: 5
+  bslib:
+    primary: "#0072B2"
+  math-rendering: katex
+
+home:
+  title: "qtl2comp: QTL mapping of compositional traits with qtl2"
+
+navbar:
+  structure:
+    left: [intro, reference, articles, news]
+    right: [search, github]
+
+reference:
+  - title: Scans
+    contents:
+      - scan1comp
+      - scan1comp_perm
+      - scan1comp_coef
+      - est_comp_vc
+  - title: Plots
+    contents:
+      - plot.scan1comp
+      - plot.comp_coef
+  - title: Deconvolved compositions
+    desc: Checks for peaks driven by eQTL in the marker genes used to deconvolve.
+    contents:
+      - find_marker_genes
+      - screen_marker_eqtl
+  - title: Simulation
+    contents:
+      - sim_comp_cross
+
+articles:
+  - title: Mapping
+    navbar: Mapping
+    contents:
+      - joint-scans
+      - strain-panels
+      - marker-screen
+  - title: Variance components
+    navbar: Variance components
+    contents:
+      - heritability
