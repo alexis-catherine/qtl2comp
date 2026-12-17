@@ -1,0 +1,91 @@
+# qtl2comp
+
+QTL mapping of compositional traits, such as cell-type proportions, with
+[R/qtl2](https://kbroman.org/qtl2/). Proportions are mapped to isometric
+log-ratio coordinates with
+[compcore](https://github.com/alexis-catherine/compcore) and scanned
+jointly with a multivariate linear mixed model, so results do not depend
+on the choice of log-ratio basis.
+
+## Installation
+
+``` r
+
+# install.packages("remotes")
+remotes::install_github("alexis-catherine/qtl2comp")
+```
+
+## Example
+
+``` r
+
+library(qtl2comp)
+sim <- sim_comp_cross(n = 200, seed = 1)
+out <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship)
+plot(out, sim$map)
+eff <- scan1comp_coef(sim$genoprobs, sim$pheno, sim$kinship,
+                      marker = rownames(out)[which.max(out)])
+plot(eff)
+```
+
+See
+[`vignette("qtl2comp")`](https://alexisgarretson.com/qtl2comp/articles/qtl2comp.md)
+and, for deconvolved cell types,
+[`vignette("marker-screen")`](https://alexisgarretson.com/qtl2comp/articles/marker-screen.md).
+
+## Possible future additions
+
+- Scans of single named log-ratios.
+- A scan across a grid of zero-replacement values.
+- Separate X chromosome permutation thresholds.
+- Leave-marker-out deconvolution checks for flagged peaks.
+
+# Package index
+
+## Scans
+
+- [`scan1comp()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp.md)
+  : Genome scan of a composition
+- [`scan1comp_perm()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_perm.md)
+  : Permutation test for a composition scan
+- [`scan1comp_coef()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_coef.md)
+  : Founder allele effects on a composition
+- [`est_comp_vc()`](https://alexisgarretson.com/qtl2comp/reference/est_comp_vc.md)
+  : Fit genetic and residual covariance matrices of a composition
+
+## Plots
+
+- [`plot(`*`<scan1comp>`*`)`](https://alexisgarretson.com/qtl2comp/reference/plot.scan1comp.md)
+  : Plot a composition scan
+- [`plot(`*`<comp_coef>`*`)`](https://alexisgarretson.com/qtl2comp/reference/plot.comp_coef.md)
+  : Plot founder effects on a composition
+
+## Deconvolved compositions
+
+Checks for peaks driven by eQTL in the marker genes used to deconvolve.
+
+- [`find_marker_genes()`](https://alexisgarretson.com/qtl2comp/reference/find_marker_genes.md)
+  : Marker genes of each cell type
+- [`screen_marker_eqtl()`](https://alexisgarretson.com/qtl2comp/reference/screen_marker_eqtl.md)
+  : Screen composition QTL for marker-gene eQTL
+
+## Simulation
+
+- [`sim_comp_cross()`](https://alexisgarretson.com/qtl2comp/reference/sim_comp_cross.md)
+  : Simulate a composition in a multi-parent cross
+
+# Articles
+
+### Mapping
+
+- [Joint and single-part
+  scans](https://alexisgarretson.com/qtl2comp/articles/joint-scans.md):
+- [Strain
+  panels](https://alexisgarretson.com/qtl2comp/articles/strain-panels.md):
+- [Marker-gene
+  screen](https://alexisgarretson.com/qtl2comp/articles/marker-screen.md):
+
+### Variance components
+
+- [Heritability and genetic
+  correlations](https://alexisgarretson.com/qtl2comp/articles/heritability.md):
