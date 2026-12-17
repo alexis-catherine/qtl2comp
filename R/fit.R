@@ -16,7 +16,7 @@
 #' another basis the estimates are `Q' G Q` and `Q' E Q`, and the
 #' log-likelihood is unchanged. Basis-free summaries such as the
 #' heritability of each pairwise log-ratio follow from
-#' [compcore::comp_variation_matrix()].
+#' [compcore::variation_matrix()].
 #'
 #' `G` is on the scale of `kinship`. qtl2's kinship has diagonal near 1 in
 #' inbred strains and near 0.5 to 1 in outbred mice; heritabilities that
@@ -45,8 +45,8 @@
 #' vc <- est_comp_vc(sim$pheno, sim$kinship)
 #' vc
 #' # heritability of every pairwise log-ratio
-#' compcore::comp_variation_matrix(vc$G, vc$basis) /
-#'   compcore::comp_variation_matrix(vc$G + vc$E, vc$basis)
+#' compcore::variation_matrix(vc$G, vc$basis) /
+#'   compcore::variation_matrix(vc$G + vc$E, vc$basis)
 est_comp_vc <- function(pheno, kinship, addcovar = NULL, basis = NULL,
                         max_iter = 2000, tol = 1e-8) {
   pheno <- check_pheno(pheno)
@@ -72,8 +72,8 @@ print.comp_vc <- function(x, ...) {
       length(x$ids), "individuals; log-likelihood", round(x$loglik, 2),
       "after", x$n_iter, "EM iterations",
       if (!x$converged) "(not converged)", "\n")
-  Tg <- compcore::comp_variation_matrix(x$G, x$basis)
-  Tp <- compcore::comp_variation_matrix(x$G + x$E, x$basis)
+  Tg <- compcore::variation_matrix(x$G, x$basis)
+  Tp <- compcore::variation_matrix(x$G + x$E, x$basis)
   pr <- which(upper.tri(Tg), arr.ind = TRUE)
   h2 <- Tg[pr] / Tp[pr]
   names(h2) <- paste0(rownames(Tg)[pr[, 1]], "/", colnames(Tg)[pr[, 2]])

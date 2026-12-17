@@ -46,7 +46,7 @@ Because \code{G} and \code{E} are unstructured, the fit is equivariant: under
 another basis the estimates are \verb{Q' G Q} and \verb{Q' E Q}, and the
 log-likelihood is unchanged. Basis-free summaries such as the
 heritability of each pairwise log-ratio follow from
-\code{\link[compcore:comp_variation_matrix]{compcore::comp_variation_matrix()}}.
+\code{\link[compcore:variation_matrix]{compcore::variation_matrix()}}.
 
 \code{G} is on the scale of \code{kinship}. qtl2's kinship has diagonal near 1 in
 inbred strains and near 0.5 to 1 in outbred mice; heritabilities that
@@ -57,8 +57,8 @@ sim <- sim_comp_cross(n = 80, n_chr = 1, seed = 1)
 vc <- est_comp_vc(sim$pheno, sim$kinship)
 vc
 # heritability of every pairwise log-ratio
-compcore::comp_variation_matrix(vc$G, vc$basis) /
-  compcore::comp_variation_matrix(vc$G + vc$E, vc$basis)
+compcore::variation_matrix(vc$G, vc$basis) /
+  compcore::variation_matrix(vc$G + vc$E, vc$basis)
 }
 \references{
 Varadhan R, Roland C (2008). Simple and globally convergent methods for

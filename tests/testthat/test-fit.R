@@ -32,8 +32,8 @@ test_that("the fit is equivariant: another basis gives Q' G Q", {
   Q <- crossprod(a$basis, B2)
   expect_equal(b$loglik, a$loglik, tolerance = 1e-8)
   expect_equal(unname(b$G), unname(t(Q) %*% a$G %*% Q), tolerance = 1e-4)
-  expect_equal(compcore::comp_variation_matrix(a$G, a$basis),
-               compcore::comp_variation_matrix(b$G, b$basis),
+  expect_equal(compcore::variation_matrix(a$G, a$basis),
+               compcore::variation_matrix(b$G, b$basis),
                tolerance = 1e-4)
 })
 
