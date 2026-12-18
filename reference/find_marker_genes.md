@@ -4,12 +4,20 @@ Picks the genes most specific to each cell type from a gene-by-type
 signature, such as the mean expression of each gene in each cell type of
 a single-cell reference used for deconvolution. A gene's specificity for
 type `t` is `log2((x_t + pseudo) / (mean of the other types + pseudo))`,
-among genes with `x_t` above `min_expr`.
+among genes with `x_t` above `min_expr` and specificity of at least
+`min_lfc`. Genes expressed alike in every type, such as housekeeping
+genes, are never markers, so a type can get fewer than `n_top` genes.
 
 ## Usage
 
 ``` r
-find_marker_genes(signature, n_top = 100, min_expr = 0.5, pseudo = 0.01)
+find_marker_genes(
+  signature,
+  n_top = 100,
+  min_expr = 0.5,
+  pseudo = 0.01,
+  min_lfc = 1
+)
 ```
 
 ## Arguments
@@ -31,6 +39,12 @@ find_marker_genes(signature, n_top = 100, min_expr = 0.5, pseudo = 0.01)
 
   Pseudocount added before taking the ratio.
 
+- min_lfc:
+
+  Minimum specificity (log2 fold change over the mean of the other
+  types). The default, 1, keeps genes at least twice as high in the type
+  as elsewhere.
+
 ## Value
 
 A named list with one character vector of genes per cell type, most
@@ -50,12 +64,12 @@ signature <- rbind(Myh6 = c(CM = 50, Fib = 0.1, Endo = 0.2),
                    Actb = c(30, 30, 30))
 find_marker_genes(signature, n_top = 2)
 #> $CM
-#> [1] "Myh6" "Actb"
+#> [1] "Myh6"
 #> 
 #> $Fib
-#> [1] "Col1a1" "Actb"  
+#> [1] "Col1a1"
 #> 
 #> $Endo
-#> [1] "Pecam1" "Actb"  
+#> [1] "Pecam1"
 #> 
 ```

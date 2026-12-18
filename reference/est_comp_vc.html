@@ -155,18 +155,18 @@ of Statistics 35:335-353. <a href="https://doi.org/10.1111/j.1467-9469.2007.0058
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_comp_cross.html">sim_comp_cross</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">80</span>, n_chr <span class="op">=</span> <span class="fl">1</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">vc</span> <span class="op">&lt;-</span> <span class="fu">est_comp_vc</span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">pheno</span>, <span class="va">sim</span><span class="op">$</span><span class="va">kinship</span><span class="op">[[</span><span class="st">"1"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">vc</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Genetic and residual covariance of 4 parts, 80 individuals; REML log-likelihood -342.51 after 300 EM iterations </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Genetic and residual covariance of 4 parts, 80 individuals; REML log-likelihood -342.51 after 351 EM iterations </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Heritability of pairwise log-ratios:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      CM/Fib     CM/Endo    Fib/Endo   CM/Immune  Fib/Immune Endo/Immune </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       0.212       0.088       0.039       0.460       0.175       0.366 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       0.212       0.087       0.039       0.460       0.175       0.366 </span>
 <span class="r-in"><span><span class="co"># heritability of every pairwise log-ratio</span></span></span>
 <span class="r-in"><span><span class="fu">compcore</span><span class="fu">::</span><span class="fu"><a href="https://alexisgarretson.com/compcore/reference/variation_matrix.html" class="external-link">variation_matrix</a></span><span class="op">(</span><span class="va">vc</span><span class="op">$</span><span class="va">G</span>, <span class="va">vc</span><span class="op">$</span><span class="va">basis</span><span class="op">)</span> <span class="op">/</span></span></span>
 <span class="r-in"><span>  <span class="fu">compcore</span><span class="fu">::</span><span class="fu"><a href="https://alexisgarretson.com/compcore/reference/variation_matrix.html" class="external-link">variation_matrix</a></span><span class="op">(</span><span class="va">vc</span><span class="op">$</span><span class="va">G</span> <span class="op">+</span> <span class="va">vc</span><span class="op">$</span><span class="va">E</span>, <span class="va">vc</span><span class="op">$</span><span class="va">basis</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                CM        Fib       Endo    Immune</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> CM            NaN 0.21163331 0.08750439 0.4601079</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Fib    0.21163331        NaN 0.03910494 0.1746096</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Endo   0.08750439 0.03910494        NaN 0.3664840</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Immune 0.46010793 0.17460964 0.36648397       NaN</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> CM            NaN 0.21161118 0.08744756 0.4600857</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Fib    0.21161118        NaN 0.03903415 0.1745680</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Endo   0.08744756 0.03903415        NaN 0.3664767</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Immune 0.46008569 0.17456803 0.36647667       NaN</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

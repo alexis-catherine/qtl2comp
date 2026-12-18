@@ -46,7 +46,16 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.0.0.9000" id="qtl2comp-0009000">qtl2comp 0.0.0.9000<a class="anchor" aria-label="anchor" href="#qtl2comp-0009000"></a></h2>
-<ul><li><p>The genetic covariance is <code>2K (x) G</code>, with <code>K</code> from <code><a href="https://rdrr.io/pkg/qtl2/man/calc_kinship.html" class="external-link">qtl2::calc_kinship()</a></code>, as in <code><a href="https://rdrr.io/pkg/qtl2/man/est_herit.html" class="external-link">qtl2::est_herit()</a></code> and <code><a href="https://rdrr.io/pkg/qtl2/man/scan1.html" class="external-link">qtl2::scan1()</a></code>. <code>G</code> and heritabilities now match qtl2’s; scan results do not change.</p></li>
+<ul><li>
+<p>Fixes from a review and corner-case stress tests:</p>
+<ul><li>A composition with no variation in some log-ratio (every individual the same, or two parts in a fixed ratio) is now an error naming the log-ratio(s); before, the fit “converged” to a meaningless answer.</li>
+<li>Covariates that duplicate the intercept or each other, such as one 0/1 column per sex, are dropped with a message; before, they crashed the fit with an <code><a href="https://rdrr.io/r/base/eigen.html" class="external-link">eigen()</a></code> error.</li>
+<li>A marker where every individual carries the same allele now scores 0 whatever the allele; before, it gave a small nonzero <code>-log10 p</code> unless the allele was the first founder.</li>
+<li>
+<code><a href="../reference/find_marker_genes.html">find_marker_genes()</a></code> gains <code>min_lfc = 1</code>, so genes expressed alike in every type (such as Actb) are no longer returned as markers.</li>
+<li>Clear errors for duplicated ids, infinite phenotypes, missing values in <code>genoprobs</code>, and missing, asymmetric or all-zero kinship; a warning when kinship is not positive semi-definite.</li>
+</ul></li>
+<li><p>The genetic covariance is <code>2K (x) G</code>, with <code>K</code> from <code><a href="https://rdrr.io/pkg/qtl2/man/calc_kinship.html" class="external-link">qtl2::calc_kinship()</a></code>, as in <code><a href="https://rdrr.io/pkg/qtl2/man/est_herit.html" class="external-link">qtl2::est_herit()</a></code> and <code><a href="https://rdrr.io/pkg/qtl2/man/scan1.html" class="external-link">qtl2::scan1()</a></code>. <code>G</code> and heritabilities now match qtl2’s; scan results do not change.</p></li>
 <li><p>The null model is fitted by REML by default (<code>reml = TRUE</code>), as in <code><a href="https://rdrr.io/pkg/qtl2/man/est_herit.html" class="external-link">qtl2::est_herit()</a></code>; <code>reml = FALSE</code> gives ML.</p></li>
 <li><p>The X chromosome is scanned, with <code>Xcovar</code> from <code><a href="https://rdrr.io/pkg/qtl2/man/get_x_covar.html" class="external-link">qtl2::get_x_covar()</a></code> added to the covariates on X only.</p></li>
 <li><p><code><a href="../reference/find_marker_genes.html">find_marker_genes()</a></code> and <code><a href="../reference/screen_marker_eqtl.html">screen_marker_eqtl()</a></code> flag composition QTL that coincide with cis or trans eQTL of marker genes, for compositions estimated by deconvolution.</p></li>

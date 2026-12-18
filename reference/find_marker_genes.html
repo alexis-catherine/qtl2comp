@@ -3,11 +3,15 @@
 signature, such as the mean expression of each gene in each cell type of
 a single-cell reference used for deconvolution. A gene's specificity for
 type t is log2((x_t + pseudo) / (mean of the other types + pseudo)),
-among genes with x_t above min_expr."><meta property="og:description" content="Picks the genes most specific to each cell type from a gene-by-type
+among genes with x_t above min_expr and specificity of at least
+min_lfc. Genes expressed alike in every type, such as housekeeping
+genes, are never markers, so a type can get fewer than n_top genes."><meta property="og:description" content="Picks the genes most specific to each cell type from a gene-by-type
 signature, such as the mean expression of each gene in each cell type of
 a single-cell reference used for deconvolution. A gene's specificity for
 type t is log2((x_t + pseudo) / (mean of the other types + pseudo)),
-among genes with x_t above min_expr."></head><body>
+among genes with x_t above min_expr and specificity of at least
+min_lfc. Genes expressed alike in every type, such as housekeeping
+genes, are never markers, so a type can get fewer than n_top genes."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -58,12 +62,20 @@ among genes with x_t above min_expr."></head><body>
 signature, such as the mean expression of each gene in each cell type of
 a single-cell reference used for deconvolution. A gene's specificity for
 type <code>t</code> is <code>log2((x_t + pseudo) / (mean of the other types + pseudo))</code>,
-among genes with <code>x_t</code> above <code>min_expr</code>.</p>
+among genes with <code>x_t</code> above <code>min_expr</code> and specificity of at least
+<code>min_lfc</code>. Genes expressed alike in every type, such as housekeeping
+genes, are never markers, so a type can get fewer than <code>n_top</code> genes.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">find_marker_genes</span><span class="op">(</span><span class="va">signature</span>, n_top <span class="op">=</span> <span class="fl">100</span>, min_expr <span class="op">=</span> <span class="fl">0.5</span>, pseudo <span class="op">=</span> <span class="fl">0.01</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">find_marker_genes</span><span class="op">(</span></span>
+<span>  <span class="va">signature</span>,</span>
+<span>  n_top <span class="op">=</span> <span class="fl">100</span>,</span>
+<span>  min_expr <span class="op">=</span> <span class="fl">0.5</span>,</span>
+<span>  pseudo <span class="op">=</span> <span class="fl">0.01</span>,</span>
+<span>  min_lfc <span class="op">=</span> <span class="fl">1</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -86,6 +98,12 @@ as columns (named), on a normalised scale such as counts per 10,000.</p></dd>
 <dt id="arg-pseudo">pseudo<a class="anchor" aria-label="anchor" href="#arg-pseudo"></a></dt>
 <dd><p>Pseudocount added before taking the ratio.</p></dd>
 
+
+<dt id="arg-min-lfc">min_lfc<a class="anchor" aria-label="anchor" href="#arg-min-lfc"></a></dt>
+<dd><p>Minimum specificity (log2 fold change over the mean of
+the other types). The default, 1, keeps genes at least twice as high
+in the type as elsewhere.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -106,13 +124,13 @@ most specific first.</p>
 <span class="r-in"><span>                   Actb <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">30</span>, <span class="fl">30</span>, <span class="fl">30</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">find_marker_genes</span><span class="op">(</span><span class="va">signature</span>, n_top <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $CM</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Myh6" "Actb"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Myh6"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $Fib</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Col1a1" "Actb"  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Col1a1"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $Endo</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Pecam1" "Actb"  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Pecam1"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 </code></pre></div>
     </div>

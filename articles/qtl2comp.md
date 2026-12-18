@@ -77,7 +77,7 @@ rownames(partition) <- colnames(sim$pheno)
 balance <- compcore::comp_sbp_basis(partition)
 out_b <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship, basis = balance)
 max(abs(unclass(out_b) - unclass(out)))
-#> [1] 0.001239751
+#> [1] 0.001239304
 ```
 
 ## Thresholds
@@ -93,8 +93,8 @@ perm <- scan1comp_perm(sim$genoprobs, sim$pheno, sim$kinship, n_perm = 50,
                        seed = 1)
 thr <- summary(perm, alpha = 0.05)
 qtl2::find_peaks(out, sim$map, threshold = thr)
-#>   lodindex lodcolumn chr pos     lod
-#> 1        1     pheno   1  23 8.06318
+#>   lodindex lodcolumn chr pos      lod
+#> 1        1     pheno   1  23 8.063166
 ```
 
 ## Founder effects
