@@ -1,5 +1,20 @@
 # qtl2comp 0.0.0.9000
 
+* Fixes from a review and corner-case stress tests:
+  - A composition with no variation in some log-ratio (every individual
+    the same, or two parts in a fixed ratio) is now an error naming the
+    log-ratio(s); before, the fit "converged" to a meaningless answer.
+  - Covariates that duplicate the intercept or each other, such as one
+    0/1 column per sex, are dropped with a message; before, they crashed
+    the fit with an `eigen()` error.
+  - A marker where every individual carries the same allele now scores 0
+    whatever the allele; before, it gave a small nonzero `-log10 p` unless
+    the allele was the first founder.
+  - `find_marker_genes()` gains `min_lfc = 1`, so genes expressed alike in
+    every type (such as Actb) are no longer returned as markers.
+  - Clear errors for duplicated ids, infinite phenotypes, missing values in
+    `genoprobs`, and missing, asymmetric or all-zero kinship; a warning when
+    kinship is not positive semi-definite.
 * The genetic covariance is `2K (x) G`, with `K` from
   `qtl2::calc_kinship()`, as in `qtl2::est_herit()` and `qtl2::scan1()`.
   `G` and heritabilities now match qtl2's; scan results do not change.

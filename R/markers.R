@@ -11,13 +11,18 @@
 #' signature, such as the mean expression of each gene in each cell type of
 #' a single-cell reference used for deconvolution. A gene's specificity for
 #' type `t` is `log2((x_t + pseudo) / (mean of the other types + pseudo))`,
-#' among genes with `x_t` above `min_expr`.
+#' among genes with `x_t` above `min_expr` and specificity of at least
+#' `min_lfc`. Genes expressed alike in every type, such as housekeeping
+#' genes, are never markers, so a type can get fewer than `n_top` genes.
 #'
 #' @param signature Numeric matrix with genes as rows (named) and cell types
 #'   as columns (named), on a normalised scale such as counts per 10,000.
 #' @param n_top Number of marker genes to keep per cell type.
 #' @param min_expr Minimum expression in the cell type itself.
 #' @param pseudo Pseudocount added before taking the ratio.
+#' @param min_lfc Minimum specificity (log2 fold change over the mean of
+#'   the other types). The default, 1, keeps genes at least twice as high
+#'   in the type as elsewhere.
 #' @return A named list with one character vector of genes per cell type,
 #'   most specific first.
 #' @family marker screen
@@ -29,7 +34,7 @@
 #'                    Actb = c(30, 30, 30))
 #' find_marker_genes(signature, n_top = 2)
 find_marker_genes <- function(signature, n_top = 100, min_expr = 0.5,
-                              pseudo = 0.01) {
+                              pseudo = 0.01, min_lfc = 1) {
   signature <- check_signature(signature)
   types <- colnames(signature)
   out <- list()
@@ -37,7 +42,7 @@ find_marker_genes <- function(signature, n_top = 100, min_expr = 0.5,
     own <- signature[, type]
     others <- rowMeans(signature[, types != type, drop = FALSE])
     lfc <- log2((own + pseudo) / (others + pseudo))
-    lfc <- lfc[own > min_expr]
+    lfc <- lfc[own > min_expr & lfc >= min_lfc]
     out[[type]] <- utils::head(names(sort(lfc, decreasing = TRUE)), n_top)
   }
   out

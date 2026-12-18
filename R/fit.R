@@ -66,6 +66,7 @@ est_comp_vc <- function(pheno, kinship, addcovar = NULL, basis = NULL,
   Z <- compcore::comp_ilr(pheno[ids, , drop = FALSE], basis)
   basis <- attr(Z, "basis")
   C <- covariate_matrix(addcovar, ids)
+  check_z_rank(unclass(Z), C, basis)
   fit <- fit_null(unclass(Z), C, eigen_kinship(kinship[ids, ids]), reml,
                   max_iter, tol)
   fit$basis <- basis
@@ -94,21 +95,57 @@ print.comp_vc <- function(x, ...) {
 # ---- internal helpers
 
 # Intercept plus covariates for the individuals in `ids`, dropping
-# covariate columns that are constant there.
-covariate_matrix <- function(addcovar, ids) {
+# covariate columns that are constant there or that are linear combinations
+# of the intercept and earlier columns, such as one 0/1 column per sex.
+covariate_matrix <- function(addcovar, ids, arg = "addcovar") {
   C <- matrix(1, length(ids), 1, dimnames = list(ids, "intercept"))
   if (is.null(addcovar)) return(C)
   X <- addcovar[ids, , drop = FALSE]
+  if (is.null(colnames(X))) colnames(X) <- paste0("covar", seq_len(ncol(X)))
   X <- X[, apply(X, 2, stats::sd) > 0, drop = FALSE]
-  cbind(C, X)
+  drop_dependent(cbind(C, X), arg)
 }
 
 # Drop covariate columns that are linear combinations of earlier ones, as
-# when Xcovar repeats sex from addcovar.
-drop_dependent <- function(C) {
+# when Xcovar repeats sex from addcovar. With `arg`, a message names them.
+drop_dependent <- function(C, arg = NULL) {
   q <- qr(C)
   keep <- sort(q$pivot[seq_len(q$rank)])
+  dropped <- setdiff(seq_len(ncol(C)), keep)
+  if (length(dropped) && !is.null(arg) && !is.null(colnames(C))) {
+    message("Dropping column(s) of `", arg, "` that are linear ",
+            "combinations of the intercept or of other columns: ",
+            paste(colnames(C)[dropped], collapse = ", "), ".")
+  }
   C[, keep, drop = FALSE]
+}
+
+# Stop when some log-ratio does not vary once the covariates are taken out,
+# as when every individual has the same composition or two parts are in a
+# fixed ratio. The likelihood then has no maximum and the fit would be
+# meaningless.
+check_z_rank <- function(Z, C, basis) {
+  S <- crossprod(qr.resid(qr(C), Z))
+  ev <- eigen((S + t(S)) / 2, symmetric = TRUE, only.values = TRUE)$values
+  if (min(ev) > 1e-10 * max(ev)) return(invisible(TRUE))
+  # Compare with the size of Z itself: rounding leaves tiny variation even
+  # when every row is the same.
+  if (max(ev) <= 1e-10 * max(sum(Z^2), 1)) {
+    stop("Every individual has the same composition (after covariates), ",
+         "so there is no variation to fit.", call. = FALSE)
+  }
+  Tv <- compcore::variation_matrix(S, basis)
+  pr <- which(upper.tri(Tv) & Tv <= 1e-10 * max(Tv), arr.ind = TRUE)
+  what <- if (nrow(pr)) {
+    paste0("these log-ratios do not vary: ",
+           paste(rownames(Tv)[pr[, 1]], colnames(Tv)[pr[, 2]], sep = "/",
+                 collapse = ", "))
+  } else {
+    "some log-ratio contrast does not vary"
+  }
+  stop("The composition has no variation in some direction (after ",
+       "covariates): ", what, ". Drop or merge those parts, or check for ",
+       "fewer individuals than parts plus covariates.", call. = FALSE)
 }
 
 # Eigen-decomposition of twice the kinship matrix, the rotation that makes
@@ -116,7 +153,21 @@ drop_dependent <- function(C) {
 # probability of sharing an allele (a coancestry); twice it is the additive
 # relationship matrix, which qtl2::est_herit() and qtl2::scan1() use too.
 eigen_kinship <- function(K) {
+  if (!is.numeric(K) || any(!is.finite(K))) {
+    stop("`kinship` contains missing or infinite values.", call. = FALSE)
+  }
+  if (!isSymmetric(unname(K), tol = 1e-8)) {
+    stop("`kinship` is not symmetric.", call. = FALSE)
+  }
+  if (all(K == 0)) {
+    stop("`kinship` is all zero.", call. = FALSE)
+  }
   e <- eigen(2 * K, symmetric = TRUE)
+  if (min(e$values) < -1e-6 * max(abs(e$values))) {
+    warning("`kinship` is not positive semi-definite (smallest eigenvalue ",
+            signif(min(e$values) / 2, 3), "); negative eigenvalues are set ",
+            "to 0.", call. = FALSE)
+  }
   list(U = e$vectors, d = pmax(e$values, 0))
 }
 

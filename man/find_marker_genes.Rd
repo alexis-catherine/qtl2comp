@@ -4,7 +4,13 @@
 \alias{find_marker_genes}
 \title{Marker genes of each cell type}
 \usage{
-find_marker_genes(signature, n_top = 100, min_expr = 0.5, pseudo = 0.01)
+find_marker_genes(
+  signature,
+  n_top = 100,
+  min_expr = 0.5,
+  pseudo = 0.01,
+  min_lfc = 1
+)
 }
 \arguments{
 \item{signature}{Numeric matrix with genes as rows (named) and cell types
@@ -15,6 +21,10 @@ as columns (named), on a normalised scale such as counts per 10,000.}
 \item{min_expr}{Minimum expression in the cell type itself.}
 
 \item{pseudo}{Pseudocount added before taking the ratio.}
+
+\item{min_lfc}{Minimum specificity (log2 fold change over the mean of
+the other types). The default, 1, keeps genes at least twice as high
+in the type as elsewhere.}
 }
 \value{
 A named list with one character vector of genes per cell type,
@@ -25,7 +35,9 @@ Picks the genes most specific to each cell type from a gene-by-type
 signature, such as the mean expression of each gene in each cell type of
 a single-cell reference used for deconvolution. A gene's specificity for
 type \code{t} is \verb{log2((x_t + pseudo) / (mean of the other types + pseudo))},
-among genes with \code{x_t} above \code{min_expr}.
+among genes with \code{x_t} above \code{min_expr} and specificity of at least
+\code{min_lfc}. Genes expressed alike in every type, such as housekeeping
+genes, are never markers, so a type can get fewer than \code{n_top} genes.
 }
 \examples{
 signature <- rbind(Myh6 = c(CM = 50, Fib = 0.1, Endo = 0.2),

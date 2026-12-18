@@ -119,6 +119,7 @@ setup_scan <- function(genoprobs, pheno, kinship, addcovar, basis, reml,
   C_auto <- covariate_matrix(addcovar, ids)
   C_x <- if (is.null(Xcovar)) C_auto else
     drop_dependent(cbind(C_auto, Xcovar[ids, , drop = FALSE]))
+  check_z_rank(Z, C_auto, basis)
 
   vc <- list()
   prepared <- list()
@@ -183,7 +184,12 @@ scan_markers <- function(prepared, probs) {
   rank <- integer(n_markers)
   for (trait in prepared) {
     Gr <- trait$R %*% geno
+    before <- sqrt(colSums(Gr^2))
     Gr <- Gr - trait$Qc %*% crossprod(trait$Qc, Gr)
+    # A column that the covariates explain, such as an allele every
+    # individual carries, leaves only rounding error; qr() would judge that
+    # against its own tiny norm and count it, so zero it first.
+    Gr[, sqrt(colSums(Gr^2)) <= 1e-8 * before] <- 0
     for (m in seq_len(n_markers)) {
       cols <- (m - 1) * n_cols + seq_len(n_cols)
       q <- qr(Gr[, cols, drop = FALSE])

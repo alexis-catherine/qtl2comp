@@ -20,6 +20,14 @@ check_genoprobs <- function(genoprobs) {
       stop("`genoprobs` for chromosome ", chr, " has no individual ids.",
            call. = FALSE)
     }
+    if (anyDuplicated(rownames(genoprobs[[chr]]))) {
+      stop("`genoprobs` for chromosome ", chr, " has duplicated individual ",
+           "ids.", call. = FALSE)
+    }
+    if (any(!is.finite(genoprobs[[chr]]))) {
+      stop("`genoprobs` for chromosome ", chr, " contains missing or ",
+           "infinite values.", call. = FALSE)
+    }
   }
   genoprobs
 }
@@ -80,6 +88,15 @@ check_ids <- function(pheno, id_sets, addcovar = NULL) {
   if (is.null(ids)) {
     stop("`pheno` must have individual ids as row names.", call. = FALSE)
   }
+  dup <- unique(ids[duplicated(ids)])
+  if (!is.null(addcovar)) {
+    dup <- c(dup, unique(rownames(addcovar)[duplicated(rownames(addcovar))]))
+  }
+  if (length(dup)) {
+    stop("Duplicated individual ids in `pheno` or `addcovar`: ",
+         paste(utils::head(unique(dup), 5), collapse = ", "),
+         if (length(unique(dup)) > 5) ", ...", ".", call. = FALSE)
+  }
   keep <- ids
   for (x in id_sets) keep <- intersect(keep, x)
   if (!is.null(addcovar)) {
@@ -114,6 +131,9 @@ check_pheno <- function(pheno) {
   if (anyNA(pheno)) {
     stop("`pheno` contains missing values; drop those individuals first.",
          call. = FALSE)
+  }
+  if (any(!is.finite(pheno))) {
+    stop("`pheno` contains infinite values.", call. = FALSE)
   }
   if (is.null(colnames(pheno))) {
     colnames(pheno) <- paste0("p", seq_len(ncol(pheno)))
