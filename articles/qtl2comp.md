@@ -44,8 +44,8 @@ pheno <- compcore::comp_replace_zeros(pheno, delta = 1e-3)
 
 Zeros in deconvolved proportions reflect estimation error rather than a
 missing count, so check that peaks hold over a few values of `delta`.
-`vignette("compositional-primer", package = "compcore")` shows how much
-`delta` can change log-ratio variances.
+[`vignette("compositional-primer", package = "compcore")`](https://alexisgarretson.com/compcore/articles/compositional-primer.html)
+shows how much `delta` can change log-ratio variances.
 
 ## Scan
 
@@ -77,7 +77,7 @@ rownames(partition) <- colnames(sim$pheno)
 balance <- compcore::comp_sbp_basis(partition)
 out_b <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship, basis = balance)
 max(abs(unclass(out_b) - unclass(out)))
-#> [1] 0.001239273
+#> [1] 0.001239751
 ```
 
 ## Thresholds
@@ -93,8 +93,8 @@ perm <- scan1comp_perm(sim$genoprobs, sim$pheno, sim$kinship, n_perm = 50,
                        seed = 1)
 thr <- summary(perm, alpha = 0.05)
 qtl2::find_peaks(out, sim$map, threshold = thr)
-#>   lodindex lodcolumn chr pos      lod
-#> 1        1     pheno   1  23 8.063183
+#>   lodindex lodcolumn chr pos     lod
+#> 1        1     pheno   1  23 8.06318
 ```
 
 ## Founder effects

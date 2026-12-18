@@ -36,7 +36,7 @@ scan1comp_coef(
   Matrix of proportions, one row per individual (ids as row names) and
   one column per part. Rows are closed to sum to 1. Zeros are an error:
   replace them first with
-  [`compcore::comp_replace_zeros()`](https://rdrr.io/pkg/compcore/man/comp_replace_zeros.html).
+  [`compcore::comp_replace_zeros()`](https://alexisgarretson.com/compcore/reference/comp_replace_zeros.html).
 
 - kinship:
 
@@ -61,9 +61,9 @@ scan1comp_coef(
 - basis:
 
   ilr basis from
-  [`compcore::comp_ilr_basis()`](https://rdrr.io/pkg/compcore/man/comp_ilr_basis.html)
+  [`compcore::comp_ilr_basis()`](https://alexisgarretson.com/compcore/reference/comp_ilr_basis.html)
   or
-  [`compcore::comp_sbp_basis()`](https://rdrr.io/pkg/compcore/man/comp_sbp_basis.html).
+  [`compcore::comp_sbp_basis()`](https://alexisgarretson.com/compcore/reference/comp_sbp_basis.html).
   Defaults to the pivot basis.
 
 - reml:

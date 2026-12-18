@@ -39,7 +39,7 @@ scan1comp(
   Matrix of proportions, one row per individual (ids as row names) and
   one column per part. Rows are closed to sum to 1. Zeros are an error:
   replace them first with
-  [`compcore::comp_replace_zeros()`](https://rdrr.io/pkg/compcore/man/comp_replace_zeros.html).
+  [`compcore::comp_replace_zeros()`](https://alexisgarretson.com/compcore/reference/comp_replace_zeros.html).
 
 - kinship:
 
@@ -60,9 +60,9 @@ scan1comp(
 - basis:
 
   ilr basis from
-  [`compcore::comp_ilr_basis()`](https://rdrr.io/pkg/compcore/man/comp_ilr_basis.html)
+  [`compcore::comp_ilr_basis()`](https://alexisgarretson.com/compcore/reference/comp_ilr_basis.html)
   or
-  [`compcore::comp_sbp_basis()`](https://rdrr.io/pkg/compcore/man/comp_sbp_basis.html).
+  [`compcore::comp_sbp_basis()`](https://alexisgarretson.com/compcore/reference/comp_sbp_basis.html).
   Defaults to the pivot basis.
 
 - reml:
@@ -92,7 +92,7 @@ numbers of parts. The test does not depend on the ilr basis: any two
 bases give the same values.
 
 Zeros in `pheno` are an error; replace them first with
-[`compcore::comp_replace_zeros()`](https://rdrr.io/pkg/compcore/man/comp_replace_zeros.html).
+[`compcore::comp_replace_zeros()`](https://alexisgarretson.com/compcore/reference/comp_replace_zeros.html).
 Multiplicative replacement works row by row, so it does not matter which
 individuals the scan later drops.
 
@@ -128,6 +128,6 @@ sim <- sim_comp_cross(n = 100, n_chr = 2, seed = 1)
 out <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship)
 qtl2::find_peaks(out, sim$map, threshold = 3)
 #>   lodindex lodcolumn chr pos      lod
-#> 1        1     pheno   1  24 3.724855
+#> 1        1     pheno   1  24 3.724869
 plot(out, sim$map)
 ```

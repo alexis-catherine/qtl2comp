@@ -6,7 +6,8 @@ covariance matrices, `G` and `E`, of the ilr coordinates of a
 composition, with a kinship matrix for the genetic part. This article
 turns that fit into heritabilities and genetic correlations on the
 log-ratio and proportion scales, with the tools in compcore. The ideas
-are set out in `vignette("compositional-primer", package = "compcore")`.
+are set out in
+[`vignette("compositional-primer", package = "compcore")`](https://alexisgarretson.com/compcore/articles/compositional-primer.html).
 
 ``` r
 
@@ -61,9 +62,9 @@ and the genetic variance of a typical mouse is that multiple of `G`.
 
 Most studies have a few log-ratios with a biological meaning, such as
 one cell type against the rest or against a reference type.
-[`parse_logratios()`](https://rdrr.io/pkg/compcore/man/parse_logratios.html)
+[`parse_logratios()`](https://alexisgarretson.com/compcore/reference/parse_logratios.html)
 writes them as clr weights, and
-[`logratio_summaries()`](https://rdrr.io/pkg/compcore/man/logratio_summaries.html)
+[`logratio_summaries()`](https://alexisgarretson.com/compcore/reference/logratio_summaries.html)
 gives their heritabilities and genetic correlations. A `+` takes a
 geometric mean.
 
@@ -96,7 +97,7 @@ composition.
 
 ## Proportion scale
 
-[`comp_to_proportion()`](https://rdrr.io/pkg/compcore/man/comp_to_proportion.html)
+[`comp_to_proportion()`](https://alexisgarretson.com/compcore/reference/comp_to_proportion.html)
 maps `G` and `E` to the proportions. The default `"exact"` method
 integrates over the phenotypic distribution by Monte Carlo; the
 ilr-scale mean is the intercept of the null fit.

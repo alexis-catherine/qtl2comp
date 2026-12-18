@@ -103,11 +103,11 @@ types.</p>
 The multiplicative method works row by row, so later subsetting does not
 change it.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">pheno</span> <span class="op">&lt;-</span> <span class="fu">compcore</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/compcore/man/comp_replace_zeros.html" class="external-link">comp_replace_zeros</a></span><span class="op">(</span><span class="va">pheno</span>, delta <span class="op">=</span> <span class="fl">1e-3</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">pheno</span> <span class="op">&lt;-</span> <span class="fu">compcore</span><span class="fu">::</span><span class="fu"><a href="https://alexisgarretson.com/compcore/reference/comp_replace_zeros.html" class="external-link">comp_replace_zeros</a></span><span class="op">(</span><span class="va">pheno</span>, delta <span class="op">=</span> <span class="fl">1e-3</span><span class="op">)</span></span></code></pre></div>
 <p>Zeros in deconvolved proportions reflect estimation error rather than
 a missing count, so check that peaks hold over a few values of
 <code>delta</code>.
-<code>vignette("compositional-primer", package = "compcore")</code>
+<code><a href="https://alexisgarretson.com/compcore/articles/compositional-primer.html" class="external-link">vignette("compositional-primer", package = "compcore")</a></code>
 shows how much <code>delta</code> can change log-ratio variances.</p>
 </div>
 <div class="section level2">
@@ -131,10 +131,10 @@ the convergence tolerance of the fit.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">partition</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="op">-</span><span class="fl">1</span>, <span class="op">-</span><span class="fl">1</span>, <span class="op">-</span><span class="fl">1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="op">-</span><span class="fl">1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, <span class="op">-</span><span class="fl">1</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">partition</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">pheno</span><span class="op">)</span></span>
-<span><span class="va">balance</span> <span class="op">&lt;-</span> <span class="fu">compcore</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/compcore/man/comp_sbp_basis.html" class="external-link">comp_sbp_basis</a></span><span class="op">(</span><span class="va">partition</span><span class="op">)</span></span>
+<span><span class="va">balance</span> <span class="op">&lt;-</span> <span class="fu">compcore</span><span class="fu">::</span><span class="fu"><a href="https://alexisgarretson.com/compcore/reference/comp_sbp_basis.html" class="external-link">comp_sbp_basis</a></span><span class="op">(</span><span class="va">partition</span><span class="op">)</span></span>
 <span><span class="va">out_b</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/scan1comp.html">scan1comp</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">genoprobs</span>, <span class="va">sim</span><span class="op">$</span><span class="va">pheno</span>, <span class="va">sim</span><span class="op">$</span><span class="va">kinship</span>, basis <span class="op">=</span> <span class="va">balance</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">unclass</a></span><span class="op">(</span><span class="va">out_b</span><span class="op">)</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">unclass</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 0.001239273</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.001239751</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="thresholds">Thresholds<a class="anchor" aria-label="anchor" href="#thresholds"></a>
@@ -148,8 +148,8 @@ pass <code>perm_blocks</code> so that whole strains are permuted.</p>
 <span>                       seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">thr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">perm</span>, alpha <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span></span>
 <span><span class="fu">qtl2</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/qtl2/man/find_peaks.html" class="external-link">find_peaks</a></span><span class="op">(</span><span class="va">out</span>, <span class="va">sim</span><span class="op">$</span><span class="va">map</span>, threshold <span class="op">=</span> <span class="va">thr</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   lodindex lodcolumn chr pos      lod</span></span>
-<span><span class="co">#&gt; 1        1     pheno   1  23 8.063183</span></span></code></pre></div>
+<span><span class="co">#&gt;   lodindex lodcolumn chr pos     lod</span></span>
+<span><span class="co">#&gt; 1        1     pheno   1  23 8.06318</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="founder-effects">Founder effects<a class="anchor" aria-label="anchor" href="#founder-effects"></a>

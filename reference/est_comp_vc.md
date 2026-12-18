@@ -30,7 +30,7 @@ est_comp_vc(
   Matrix of proportions, one row per individual (ids as row names) and
   one column per part. Rows are closed to sum to 1. Zeros are an error:
   replace them first with
-  [`compcore::comp_replace_zeros()`](https://rdrr.io/pkg/compcore/man/comp_replace_zeros.html).
+  [`compcore::comp_replace_zeros()`](https://alexisgarretson.com/compcore/reference/comp_replace_zeros.html).
 
 - kinship:
 
@@ -45,9 +45,9 @@ est_comp_vc(
 - basis:
 
   ilr basis from
-  [`compcore::comp_ilr_basis()`](https://rdrr.io/pkg/compcore/man/comp_ilr_basis.html)
+  [`compcore::comp_ilr_basis()`](https://alexisgarretson.com/compcore/reference/comp_ilr_basis.html)
   or
-  [`compcore::comp_sbp_basis()`](https://rdrr.io/pkg/compcore/man/comp_sbp_basis.html).
+  [`compcore::comp_sbp_basis()`](https://alexisgarretson.com/compcore/reference/comp_sbp_basis.html).
   Defaults to the pivot basis.
 
 - reml:
@@ -77,7 +77,7 @@ Because `G` and `E` are unstructured, the fit is equivariant: under
 another basis the estimates are `Q' G Q` and `Q' E Q`, and the
 log-likelihood is unchanged. Basis-free summaries such as the
 heritability of each pairwise log-ratio follow from
-[`compcore::variation_matrix()`](https://rdrr.io/pkg/compcore/man/variation_matrix.html).
+[`compcore::variation_matrix()`](https://alexisgarretson.com/compcore/reference/variation_matrix.html).
 
 As in
 [`qtl2::est_herit()`](https://rdrr.io/pkg/qtl2/man/est_herit.html), the
@@ -109,16 +109,16 @@ Other scans:
 sim <- sim_comp_cross(n = 80, n_chr = 1, seed = 1)
 vc <- est_comp_vc(sim$pheno, sim$kinship[["1"]])
 vc
-#> Genetic and residual covariance of 4 parts, 80 individuals; REML log-likelihood -342.51 after 357 EM iterations 
+#> Genetic and residual covariance of 4 parts, 80 individuals; REML log-likelihood -342.51 after 300 EM iterations 
 #> Heritability of pairwise log-ratios:
 #>      CM/Fib     CM/Endo    Fib/Endo   CM/Immune  Fib/Immune Endo/Immune 
-#>       0.212       0.087       0.039       0.460       0.175       0.366 
+#>       0.212       0.088       0.039       0.460       0.175       0.366 
 # heritability of every pairwise log-ratio
 compcore::variation_matrix(vc$G, vc$basis) /
   compcore::variation_matrix(vc$G + vc$E, vc$basis)
 #>                CM        Fib       Endo    Immune
-#> CM            NaN 0.21158301 0.08737815 0.4600587
-#> Fib    0.21158301        NaN 0.03894863 0.1745169
-#> Endo   0.08737815 0.03894863        NaN 0.3664676
-#> Immune 0.46005866 0.17451689 0.36646759       NaN
+#> CM            NaN 0.21163331 0.08750439 0.4601079
+#> Fib    0.21163331        NaN 0.03910494 0.1746096
+#> Endo   0.08750439 0.03910494        NaN 0.3664840
+#> Immune 0.46010793 0.17460964 0.36648397       NaN
 ```
