@@ -13,10 +13,6 @@
 #' with an EM algorithm. This is the null model that [scan1comp()] fits on
 #' each chromosome.
 #'
-#' ML estimates of `G` and `E` are biased downward by the fixed effects,
-#' which matters with many covariates such as DO generation or batch. REML
-#' removes that bias, as in [qtl2::est_herit()], and is the default.
-#'
 #' Because `G` and `E` are unstructured, the fit is equivariant: under
 #' another basis the estimates are `Q' G Q` and `Q' E Q`, and the
 #' log-likelihood is unchanged. Basis-free summaries such as the
@@ -27,6 +23,27 @@
 #' kinship is a coancestry, and twice it is the additive relationship
 #' matrix. With two parts, `G / (G + E)` is the heritability
 #' `qtl2::est_herit()` gives for the single log-ratio.
+#'
+#' @section REML or ML: ML estimates of `G` and `E` are biased downward by
+#'   the fixed effects, because ML does not count the degrees of freedom the
+#'   covariates use. The bias grows with the number of covariates relative
+#'   to the number of individuals, as with DO generation or batch. REML
+#'   removes it, as in [qtl2::est_herit()], and is the default. The two
+#'   can differ noticeably for heritability: in about 185 DO mice with
+#'   several covariates, total compositional heritability was 0.18 by ML
+#'   and 0.22 by REML for the same data. When comparing with ML estimates
+#'   from other software, or when the analysis plan fixes one, set `reml`
+#'   to match, and consider reporting both.
+#'
+#' @section Heritability summaries: `G` is per unit of `2K`, so the
+#'   genetic covariance among the individuals measured is `G` times the
+#'   mean of `diag(2K)`: about `G` in outbred mice such as the DO, and `2G`
+#'   in inbred strains such as the CC or BXD, where `diag(K)` is 1.
+#'   [summary()][summary.comp_vc] applies that scaling by default and
+#'   returns total compositional heritability, its range over
+#'   log-contrasts, the leading genetic direction, and pairwise log-ratio
+#'   heritabilities and genetic correlations, from
+#'   [compcore::comp_vc_summary()].
 #'
 #' @param pheno Matrix of proportions, one row per individual (ids as row
 #'   names) and one column per part. Rows are closed to sum to 1. Zeros are
@@ -45,7 +62,10 @@
 #' of Statistics 35:335-353. \doi{10.1111/j.1467-9469.2007.00585.x}
 #' @return An object of class `comp_vc`: a list with `G`, `E` (ilr scale),
 #'   `B` (fixed effects), `loglik` (restricted with REML), `n_iter`,
-#'   `converged`, `reml`, `basis` and `ids`.
+#'   `converged`, `rel_change` (the relative change in log-likelihood at
+#'   the last iteration, to compare with `tol`), `reml`, `basis`, `ids`,
+#'   `fitted` (the fixed-effect prediction of each individual on the ilr
+#'   scale) and `kinship_scale` (the mean of `diag(2K)`).
 #' @family scans
 #' @export
 #' @examples
@@ -71,8 +91,60 @@ est_comp_vc <- function(pheno, kinship, addcovar = NULL, basis = NULL,
                   max_iter, tol)
   fit$basis <- basis
   fit$ids <- ids
+  fit$fitted <- C %*% fit$B
+  fit$kinship_scale <- mean(diag(2 * kinship[ids, ids]))
   class(fit) <- "comp_vc"
   fit
+}
+
+#' Heritability summaries of a composition
+#'
+#' Summaries of the genetic and residual covariance from [est_comp_vc()]:
+#' total compositional heritability, its range over log-contrasts, the
+#' leading genetic direction, and the heritability of every pairwise
+#' log-ratio with the genetic correlations among them. See
+#' [compcore::comp_vc_summary()] for each summary.
+#'
+#' `G` is per unit of `2K`. By default it is first multiplied by the mean
+#' of `diag(2K)` (`object$kinship_scale`), which puts it on the scale of
+#' the genetic variance among the individuals measured. Heritabilities are
+#' then the share of the variance in the sample that is genetic, as
+#' commonly reported. In outbred mice the factor is close to 1 and
+#' changes little; in inbred strains it is 2, and the heritabilities rise
+#' accordingly. With `sample_scale = FALSE`, `G` is used as fitted, and the
+#' heritability of a log-ratio is `G / (G + E)`, as in `print()` and in
+#' [qtl2::est_herit()] for a single trait.
+#'
+#' @param object Output of [est_comp_vc()].
+#' @param sample_scale If `TRUE` (default), multiply `G` by the mean of
+#'   `diag(2K)` first; see Details.
+#' @param proportions If `TRUE`, add heritabilities and genetic
+#'   correlations of the proportions, by [compcore::comp_to_proportion()]
+#'   over the fitted means of the individuals.
+#' @param ... Passed to [compcore::comp_vc_summary()], such as `n_mc`,
+#'   `seed` or `gmax_ref`.
+#' @return A named numeric vector: `h2_trace` (total compositional
+#'   heritability), `h2_min`, `h2_max`, `gmax_share`, `gmax[part]`,
+#'   `h2_logratio[a/b]`, `rG_logratio[a/b ~ c/d]` and, with `proportions`,
+#'   `h2_prop[part]` and `rG_prop[a/b]`.
+#' @family scans
+#' @export
+#' @examples
+#' sim <- sim_comp_cross(n = 80, n_chr = 1, seed = 1)
+#' vc <- est_comp_vc(sim$pheno, sim$kinship[["1"]])
+#' s <- summary(vc)
+#' s[c("h2_trace", "h2_min", "h2_max")]
+#' # as fitted, per unit of 2K
+#' summary(vc, sample_scale = FALSE)["h2_trace"]
+summary.comp_vc <- function(object, sample_scale = TRUE,
+                            proportions = FALSE, ...) {
+  scale <- if (sample_scale) object$kinship_scale else 1
+  if (is.null(scale)) {
+    stop("`object` has no `kinship_scale`; refit it with this version of ",
+         "est_comp_vc().", call. = FALSE)
+  }
+  compcore::comp_vc_summary(object$G * scale, object$E, object$basis,
+                            mu = if (proportions) object$fitted, ...)
 }
 
 #' @export
@@ -81,13 +153,15 @@ print.comp_vc <- function(x, ...) {
       length(x$ids), "individuals;", if (x$reml) "REML" else "ML",
       "log-likelihood", round(x$loglik, 2),
       "after", x$n_iter, "EM iterations",
-      if (!x$converged) "(not converged)", "\n")
+      if (!x$converged) paste0("(not converged; last relative change ",
+                               signif(x$rel_change, 2), ")"), "\n")
   Tg <- compcore::variation_matrix(x$G, x$basis)
   Tp <- compcore::variation_matrix(x$G + x$E, x$basis)
   pr <- which(upper.tri(Tg), arr.ind = TRUE)
   h2 <- Tg[pr] / Tp[pr]
   names(h2) <- paste0(rownames(Tg)[pr[, 1]], "/", colnames(Tg)[pr[, 2]])
-  cat("Heritability of pairwise log-ratios:\n")
+  cat("Heritability of pairwise log-ratios, G / (G + E) as in ",
+      "qtl2::est_herit() (summary() rescales G to the sample):\n", sep = "")
   print(round(h2, 3))
   invisible(x)
 }
@@ -201,6 +275,7 @@ fit_null <- function(Z, C, eig, reml = TRUE, max_iter = 2000, tol = 1e-8) {
   loglik_old <- step$loglik
   converged <- FALSE
   n_iter <- 0
+  rel_change <- NA_real_
   while (n_iter < max_iter) {
     # Two EM steps, then a step along the extrapolated path; fall back to
     # the second EM step if the extrapolation is worse or not positive
@@ -224,7 +299,8 @@ fit_null <- function(Z, C, eig, reml = TRUE, max_iter = 2000, tol = 1e-8) {
     }
     current <- proposal
     step <- em_step(current, data)
-    if (abs(step$loglik - loglik_old) < tol * abs(step$loglik)) {
+    rel_change <- abs(step$loglik - loglik_old) / abs(step$loglik)
+    if (rel_change < tol) {
       converged <- TRUE
       break
     }
@@ -236,7 +312,7 @@ fit_null <- function(Z, C, eig, reml = TRUE, max_iter = 2000, tol = 1e-8) {
   dimnames(G) <- dimnames(E) <- list(colnames(Z), colnames(Z))
   dimnames(B) <- list(colnames(C), colnames(Z))
   list(G = G, E = E, B = B, loglik = step$loglik, n_iter = n_iter,
-       converged = converged, reml = reml)
+       converged = converged, rel_change = rel_change, reml = reml)
 }
 
 # One EM step from G and E: the log-likelihood at G and E, the GLS fixed

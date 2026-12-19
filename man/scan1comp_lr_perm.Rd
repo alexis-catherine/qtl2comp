@@ -18,7 +18,8 @@ scan1comp_lr_perm(
   perm_blocks = NULL,
   seed = NULL,
   max_iter = 2000,
-  tol = 1e-08
+  tol = 1e-08,
+  cores = 1
 )
 }
 \arguments{
@@ -62,6 +63,10 @@ result. The session's random numbers are not changed.}
 
 \item{max_iter, tol}{Maximum EM iterations, and the relative change in
 log-likelihood that counts as converged.}
+
+\item{cores}{Number of cores to run chromosomes on; 0 means all. Uses
+forked processes on Linux and macOS and a socket cluster on Windows.
+Results do not depend on it.}
 }
 \value{
 A matrix of class \code{scan1perm} with \code{n_perm} rows and one column
@@ -100,6 +105,7 @@ Other scans:
 \code{\link{scan1comp}()},
 \code{\link{scan1comp_coef}()},
 \code{\link{scan1comp_lr}()},
-\code{\link{scan1comp_perm}()}
+\code{\link{scan1comp_perm}()},
+\code{\link{summary.comp_vc}()}
 }
 \concept{scans}

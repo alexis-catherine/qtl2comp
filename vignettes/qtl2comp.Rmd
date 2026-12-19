@@ -61,8 +61,22 @@ as two parts in a fixed ratio, is an error that names that log-ratio.
 coordinates once per chromosome, by REML under the null model with that
 chromosome's LOCO kinship, then tests the founder effects on all
 coordinates jointly at each marker. Results are `-log10 p`, with
-`(alleles - 1)(D - 1)` degrees of freedom. For the X chromosome, pass
-`Xcovar = qtl2::get_x_covar(cross)`; those covariates are used on X only.
+`(alleles - 1)(D - 1)` degrees of freedom. The X chromosome is scanned
+whenever `genoprobs` includes it, so either pass
+`Xcovar = qtl2::get_x_covar(cross)` (used on X only) or, to keep to the
+autosomes as most univariate scans do, drop X first with
+`genoprobs[, setdiff(names(genoprobs), "X")]`. A message says when X is
+scanned without `Xcovar`, but it is easy to miss in a long log.
+
+Two choices change the numbers a little, and are worth stating in a
+methods section. The variance components are fitted by REML (`reml =
+TRUE`, the default), as in `qtl2::scan1()`; ML gives slightly higher
+`-log10 p` and slightly higher permutation thresholds. And with LOCO
+kinship they are refitted on every chromosome, again as in
+`qtl2::scan1()`, rather than fitted once with the whole-genome kinship as
+some mvLMM code does; in recombinant inbred panels the fit-once shortcut
+can inflate peaks by several tenths. `?scan1comp` has the details.
+Whichever you choose, use the same for the scan and the permutations.
 
 ```{r}
 out <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship)
@@ -112,6 +126,26 @@ perm <- scan1comp_perm(sim$genoprobs, sim$pheno, sim$kinship, n_perm = 50,
 thr <- summary(perm, alpha = 0.05)
 qtl2::find_peaks(out, sim$map, threshold = thr)
 ```
+
+Large runs are easier in chunks: give each chunk its own seed, save it as
+it finishes, and combine the chunks with `rbind()`. A restart then picks
+up from the last chunk saved. `cores` runs permutations in parallel, with
+the same result as on one core.
+
+```{r chunks}
+chunks <- lapply(1:2, function(k) {
+  scan1comp_perm(sim$genoprobs, sim$pheno, sim$kinship, n_perm = 25,
+                 seed = 35000 + k)
+})
+perm_all <- do.call(rbind, chunks)
+dim(perm_all)
+```
+
+Most of the time goes into multiplying genotype probabilities by the
+kinship eigenvectors, so an optimised BLAS (OpenBLAS, Apple Accelerate or
+MKL) speeds scans and permutations up several times over R's reference
+BLAS. With `cores` above 1, set the BLAS to one thread
+(`OPENBLAS_NUM_THREADS=1` for OpenBLAS) so the processes do not compete.
 
 ## Single log-ratios
 

@@ -5,16 +5,37 @@
 #' Genome-wide significance thresholds for [scan1comp()] by permuting the
 #' rows of the genotype probabilities against the phenotypes and recording
 #' the largest `-log10 p` across the genome in each permutation. The null
-#' model is fitted once, as in the scan. Use at least 1,000 permutations
-#' for a 5% threshold.
+#' model is fitted once per chromosome, exactly as in [scan1comp()] with
+#' the same arguments, and reused for every permutation. Use at least 1,000
+#' permutations for a 5% threshold.
 #'
 #' The X chromosome, if present, is included in the genome-wide maximum.
 #'
 #' In related samples, such as DO mice from several generations, permuting
 #' genotypes ignores the kinship structure, so the thresholds are
-#' approximate. With replicate mice of inbred strains, give `perm_blocks`
-#' so that whole strains are permuted, which keeps the replicates of a
-#' strain together.
+#' approximate, as for qtl2's own permutations in such samples. With
+#' replicate mice of inbred strains, give `perm_blocks` so that whole
+#' strains are permuted, which keeps the replicates of a strain together.
+#'
+#' @section Chunks and restarts: The permutations are drawn from `seed`
+#'   before any is scanned, so a run gives the same result on any number of
+#'   `cores`. To split a long run into chunks that can run as separate
+#'   jobs, or be restarted, give each chunk its own seed and combine the
+#'   chunks with `rbind()`, which uses qtl2's method for `scan1perm`
+#'   objects:
+#'
+#'   ```
+#'   chunks <- lapply(1:40, function(k) {
+#'     scan1comp_perm(probs, pheno, kinship, n_perm = 25, seed = 35000 + k)
+#'   })
+#'   perm <- do.call(rbind, chunks)
+#'   summary(perm)
+#'   ```
+#'
+#'   Saving each chunk to a file as it finishes (for example with
+#'   `saveRDS()`) lets a restart skip the chunks already done. Each chunk
+#'   refits the null model, which takes a small share of the time when the
+#'   chunk has 25 or more permutations.
 #'
 #' @inheritParams scan1comp
 #' @param n_perm Number of permutations.
@@ -26,6 +47,9 @@
 #'   must share genotypes, as replicates of an inbred strain do.
 #' @param seed Random seed. With `NULL`, one is drawn and stored in the
 #'   result. The session's random numbers are not changed.
+#' @param cores Number of cores to run permutations on; 0 means all. Uses
+#'   forked processes on Linux and macOS and a socket cluster on Windows.
+#'   Results do not depend on it.
 #' @return A matrix with one column and `n_perm` rows of genome-wide maxima,
 #'   of class `scan1perm`, so that [qtl2::summary_scan1perm()] gives
 #'   thresholds. The seed is in `attr(x, "seed")`.
@@ -41,33 +65,33 @@ scan1comp_perm <- function(genoprobs, pheno, kinship, addcovar = NULL,
                            Xcovar = NULL, basis = NULL, reml = TRUE,
                            n_perm = 1000, perm_strata = NULL,
                            perm_blocks = NULL, seed = NULL,
-                           max_iter = 2000, tol = 1e-8) {
+                           max_iter = 2000, tol = 1e-8, cores = 1) {
   if (!is.null(perm_strata) && !is.null(perm_blocks)) {
     stop("Give `perm_strata` or `perm_blocks`, not both.", call. = FALSE)
   }
+  cores <- check_cores(cores)
   setup <- setup_scan(genoprobs, pheno, kinship, addcovar, basis, reml,
-                      Xcovar, max_iter, tol)
+                      Xcovar, max_iter, tol, cores)
   ids <- setup$ids
   strata <- check_perm_groups(perm_strata, ids, "perm_strata")
   blocks <- check_perm_groups(perm_blocks, ids, "perm_blocks")
   if (is.null(seed)) {
     seed <- withr::with_preserve_seed(sample.int(.Machine$integer.max, 1))
   }
-  maxima <- withr::with_seed(seed, {
-    out <- numeric(n_perm)
-    for (p in seq_len(n_perm)) {
-      order <- permute_ids(length(ids), strata, blocks)
-      best <- 0
-      for (chr in setup$chrs) {
-        probs <- setup$genoprobs[[chr]][ids[order], , , drop = FALSE]
-        res <- scan_markers(setup$prepared[[chr]], probs)
-        best <- max(best, res$neglog10p)
-      }
-      out[p] <- best
+  # Draw every permutation first, so the result does not depend on
+  # `cores`.
+  orders <- withr::with_seed(seed, lapply(seq_len(n_perm), function(p)
+    permute_ids(length(ids), strata, blocks)))
+  maxima <- par_lapply(orders, function(order) {
+    best <- 0
+    for (chr in setup$chrs) {
+      probs <- setup$genoprobs[[chr]][ids[order], , , drop = FALSE]
+      res <- scan_markers(setup$prepared[[chr]], probs)
+      best <- max(best, res$neglog10p)
     }
-    out
-  })
-  out <- matrix(maxima, ncol = 1, dimnames = list(NULL, "pheno"))
+    best
+  }, cores)
+  out <- matrix(unlist(maxima), ncol = 1, dimnames = list(NULL, "pheno"))
   attr(out, "seed") <- seed
   class(out) <- c("scan1perm", "matrix")
   out

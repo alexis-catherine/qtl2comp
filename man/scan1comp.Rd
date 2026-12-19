@@ -13,7 +13,8 @@ scan1comp(
   basis = NULL,
   reml = TRUE,
   max_iter = 2000,
-  tol = 1e-08
+  tol = 1e-08,
+  cores = 1
 )
 }
 \arguments{
@@ -40,6 +41,10 @@ as row names. An intercept is always included.}
 
 \item{max_iter, tol}{Maximum EM iterations, and the relative change in
 log-likelihood that counts as converged.}
+
+\item{cores}{Number of cores to run chromosomes on; 0 means all. Uses
+forked processes on Linux and macOS and a socket cluster on Windows.
+Results do not depend on it.}
 }
 \value{
 A matrix with one row per marker and one column, \verb{-log10 p}, of
@@ -47,8 +52,9 @@ class \code{scan1comp} and \code{scan1}, so that \code{\link[qtl2:find_peaks]{qt
 \link[=plot.scan1comp]{plot()} work on it. \code{find_peaks()} still calls the
 values \code{lod}, and its \code{drop} and \code{prob} intervals treat them as LOD,
 so read those intervals as rough. Attributes: \code{sample_size}, \code{df}
-(degrees of freedom by marker), \code{basis} and \code{vc}, the null fit for each
-chromosome.
+(degrees of freedom by marker), \code{basis}, \code{vc} (the null fit for each
+chromosome) and \code{converged} (a logical vector named by chromosome:
+whether each null fit converged).
 }
 \description{
 Scans a composition jointly: at each marker, a likelihood-ratio test of
@@ -72,13 +78,70 @@ Zeros in \code{pheno} are an error; replace them first with
 \code{\link[compcore:comp_replace_zeros]{compcore::comp_replace_zeros()}}. Multiplicative replacement works row by
 row, so it does not matter which individuals the scan later drops.
 
-On the X chromosome, give \code{Xcovar} from \code{\link[qtl2:get_x_covar]{qtl2::get_x_covar()}}; its
-columns are added to the covariates for X only, and the null model is
+The X chromosome is scanned whenever \code{genoprobs} includes it. To keep
+to the autosomes, as is usual alongside univariate qtl2 scans, drop it
+first, for example \code{genoprobs[, setdiff(names(genoprobs), "X")]}. On
+the X chromosome, give \code{Xcovar} from \code{\link[qtl2:get_x_covar]{qtl2::get_x_covar()}}; its columns
+are added to the covariates for X only, and the null model is
 refitted with them, as in \code{\link[qtl2:scan1]{qtl2::scan1()}}. Use genotype probabilities
 (or allele probabilities from \code{\link[qtl2:genoprob_to_alleleprob]{qtl2::genoprob_to_alleleprob()}}) as for
 the autosomes; columns that are not identifiable are dropped from the
 test, and the degrees of freedom follow.
 }
+\section{Which null fit}{
+ With LOCO kinship, \code{G} and \code{E} are refitted on
+every chromosome under that chromosome's LOCO matrix, as
+\code{\link[qtl2:scan1]{qtl2::scan1()}} refits the variance components for each chromosome.
+Some implementations fit \code{G} and \code{E} once with the
+whole-genome kinship and keep them while scanning each chromosome with
+its LOCO matrix. That shortcut mixes two kinship matrices, and in
+recombinant inbred panels such as the BXD, where one chromosome's
+share of the kinship is large, it raised \verb{-log10 p} by up to 0.7 at
+a peak. The per-chromosome refit here is the consistent choice, and
+\code{\link[=scan1comp_perm]{scan1comp_perm()}} reuses the same fits, so thresholds and scans
+match. Expect some loci from a fit-once scan to fall just under the
+threshold. LOCO kinship itself matters in inbred panels: with one
+whole-genome kinship, the chromosome carrying a QTL is partly
+explained by the kinship and its peak shrinks.
+}
+
+\section{REML or ML}{
+ \code{reml = TRUE} (the default) fits \code{G} and \code{E} by
+restricted maximum likelihood, as \code{\link[qtl2:scan1]{qtl2::scan1()}} and
+\code{\link[qtl2:est_herit]{qtl2::est_herit()}} do. ML estimates of \code{G} and \code{E} are biased
+downward by the covariates, and the bias grows with the number of
+covariates relative to the number of individuals. The test at each
+marker is the same likelihood-ratio statistic either way; only the
+\code{G} and \code{E} it is computed under change. In practice REML gives
+slightly lower \verb{-log10 p} (about 0.05 on average and 0.15 at a peak in
+58 CC strains), but \code{\link[=scan1comp_perm]{scan1comp_perm()}} thresholds move by about as
+much, so calls rarely change. Use the same \code{reml} for scans and
+permutations. For heritability, where the choice changes the estimate
+more, see \code{\link[=est_comp_vc]{est_comp_vc()}}.
+}
+
+\section{Convergence}{
+ The EM fit of the null model stops when the
+relative change in log-likelihood falls below \code{tol}, or after
+\code{max_iter} iterations. A fit that stops at \code{max_iter} gives a warning
+that reports its last relative change; the scan goes on with the last
+iterate. The \code{converged} attribute of the result records the status of
+each chromosome, and \code{attr(x, "vc")[[chr]]$rel_change} the last change.
+A change within a few times \code{tol} makes no visible difference; if it
+is much larger, raise \code{max_iter}.
+}
+
+\section{Speed}{
+ The null model is fitted once per chromosome (once in
+all with a single kinship matrix). The test at every marker is then a
+few matrix products shared across markers, so scans and permutations
+are dominated by multiplying genotype probabilities by the kinship
+eigenvectors. An optimised BLAS (OpenBLAS, Apple Accelerate or MKL)
+makes that several times faster than R's reference BLAS. \code{cores}
+spreads the chromosomes over several processes; set the BLAS to one
+thread when you do (for OpenBLAS, \code{OPENBLAS_NUM_THREADS=1}).
+}
+
 \examples{
 sim <- sim_comp_cross(n = 100, n_chr = 2, seed = 1)
 out <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship)
@@ -98,6 +161,7 @@ Other scans:
 \code{\link{scan1comp_coef}()},
 \code{\link{scan1comp_lr}()},
 \code{\link{scan1comp_lr_perm}()},
-\code{\link{scan1comp_perm}()}
+\code{\link{scan1comp_perm}()},
+\code{\link{summary.comp_vc}()}
 }
 \concept{scans}

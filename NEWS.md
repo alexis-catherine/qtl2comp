@@ -1,3 +1,38 @@
+# qtl2comp 0.0.0.9001
+
+Changes from the feedback on the composition QTL rerun (18-19 Dec 2026):
+
+* Scans and permutations are several times faster (about 4 times per
+  permutation in DO-sized tests with OpenBLAS). Genotypes are rotated by
+  the kinship eigenvectors once per chromosome for all transformed traits,
+  instead of once per trait, and the test at every marker is solved for all markers
+  together instead of with one `qr()` per marker. Results agree with the
+  previous version to about 1e-14; markers near qr()'s rank cut-offs are
+  still computed with `qr()`.
+* `scan1comp()`, `scan1comp_perm()`, `scan1comp_lr()` and
+  `scan1comp_lr_perm()` gain `cores`, to run chromosomes (scans) or
+  permutations in parallel. Permutations are now drawn before any is
+  scanned, so results do not depend on `cores` and are unchanged for a
+  given `seed`.
+* `scan1comp_perm()` documents how to run permutations in chunks with
+  their own seeds and combine them with `rbind()`.
+* Scan results carry a `converged` attribute (by chromosome; by chromosome
+  and log-ratio for `scan1comp_lr()`), null fits record `rel_change`, the
+  relative change in log-likelihood at the last iteration, and the
+  non-convergence warning reports it.
+* New `summary()` method for `est_comp_vc()` fits: total compositional
+  heritability, its range, `gmax`, and pairwise log-ratio heritabilities
+  and genetic correlations, from `compcore::comp_vc_summary()`. By default
+  `G` is first rescaled by the mean of `diag(2K)`, so heritabilities are
+  shares of the variance in the sample; `sample_scale = FALSE` keeps the
+  per-`2K` scale of `qtl2::est_herit()`. `est_comp_vc()` results gain
+  `fitted` and `kinship_scale`.
+* Documentation: REML or ML for scans and heritability, the per-chromosome
+  refit of the null model under LOCO kinship, scanning or dropping the X
+  chromosome, `find_marker_genes(n_top = Inf)` for a wider marker screen,
+  an optimised BLAS, and libuv for the tests on Debian and Ubuntu.
+* Needs compcore 0.0.0.9002.
+
 # qtl2comp 0.0.0.9000
 
 * New `scan1comp_lr()` scans log-ratios one at a time, alongside the joint
