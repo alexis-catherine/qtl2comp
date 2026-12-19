@@ -3,7 +3,7 @@ url: https://alexisgarretson.com/qtl2comp/
 template:
   bootstrap: 5
   bslib:
-    primary: "#0072B2"
+    primary: "#1F4E79"
   math-rendering: katex
 
 home:
