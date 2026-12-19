@@ -75,6 +75,8 @@ Other scans:
 \code{\link{plot.comp_coef}()},
 \code{\link{plot.scan1comp}()},
 \code{\link{scan1comp}()},
+\code{\link{scan1comp_lr}()},
+\code{\link{scan1comp_lr_perm}()},
 \code{\link{scan1comp_perm}()}
 }
 \concept{scans}

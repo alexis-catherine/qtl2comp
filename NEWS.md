@@ -1,5 +1,14 @@
 # qtl2comp 0.0.0.9000
 
+* New `scan1comp_lr()` scans log-ratios one at a time, alongside the joint
+  test of `scan1comp()`: each part against the rest (the default), each
+  ilr coordinate of a basis such as a balance basis, or log-ratios chosen
+  in advance such as `"periphery/center+corner"`. Each has its own null
+  variance components and `alleles - 1` degrees of freedom, so a locus that
+  moves a single log-ratio is no longer diluted over all `D - 1`
+  coordinates. `scan1comp_lr_perm()` gives permutation thresholds per
+  log-ratio and for the maximum over all of them.
+
 * Fixes from a review and corner-case stress tests:
   - A composition with no variation in some log-ratio (every individual
     the same, or two parts in a fixed ratio) is now an error naming the

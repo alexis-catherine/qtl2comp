@@ -97,6 +97,21 @@ plot.scan1comp <- function(x, map, col = "#332288",
 # On the X chromosome, `Xcovar` joins the covariates, as in qtl2::scan1().
 setup_scan <- function(genoprobs, pheno, kinship, addcovar, basis, reml,
                        Xcovar, max_iter, tol) {
+  inputs <- setup_inputs(genoprobs, pheno, kinship, addcovar, Xcovar)
+  Z <- compcore::comp_ilr(inputs$pheno[inputs$ids, , drop = FALSE], basis)
+  basis <- attr(Z, "basis")
+  Z <- unclass(Z)
+  attr(Z, "basis") <- NULL
+  check_z_rank(Z, inputs$C_auto, basis)
+  fits <- null_fits(Z, inputs, reml, max_iter, tol)
+  c(inputs[c("genoprobs", "chrs", "ids")],
+    list(basis = basis, Z = Z), fits)
+}
+
+# Checked inputs shared by every scan: genotype probabilities, kinship by
+# chromosome, the individuals in common, and the covariate matrices for
+# the autosomes and for X.
+setup_inputs <- function(genoprobs, pheno, kinship, addcovar, Xcovar) {
   genoprobs <- check_genoprobs(genoprobs)
   chrs <- names(genoprobs)
   is_x <- x_chromosomes(genoprobs)
@@ -112,24 +127,28 @@ setup_scan <- function(genoprobs, pheno, kinship, addcovar, basis, reml,
   id_sets <- c(list(rownames(genoprobs[[1]])), lapply(kinship, rownames))
   if (!is.null(Xcovar)) id_sets <- c(id_sets, list(rownames(Xcovar)))
   ids <- check_ids(pheno, id_sets, addcovar)
-  Z <- compcore::comp_ilr(pheno[ids, , drop = FALSE], basis)
-  basis <- attr(Z, "basis")
-  Z <- unclass(Z)
-  attr(Z, "basis") <- NULL
   C_auto <- covariate_matrix(addcovar, ids)
   C_x <- if (is.null(Xcovar)) C_auto else
     drop_dependent(cbind(C_auto, Xcovar[ids, , drop = FALSE]))
-  check_z_rank(Z, C_auto, basis)
+  list(genoprobs = genoprobs, chrs = chrs, is_x = is_x,
+       single_kinship = single_kinship, kinship = kinship, pheno = pheno,
+       ids = ids, C_auto = C_auto, C_x = C_x)
+}
 
+# The null fit and rotated data on each chromosome for traits `Z` (one or
+# more columns). With one kinship matrix, the fit is shared by every
+# chromosome with the same covariates. `what` names the traits in the
+# warning when a fit does not converge.
+null_fits <- function(Z, inputs, reml, max_iter, tol, what = NULL) {
   vc <- list()
   prepared <- list()
   covariates <- list()
   first_of_kind <- list()
-  for (chr in chrs) {
-    kind <- if (is_x[[chr]]) "X" else "A"
-    C <- if (is_x[[chr]]) C_x else C_auto
+  for (chr in inputs$chrs) {
+    kind <- if (inputs$is_x[[chr]]) "X" else "A"
+    C <- if (inputs$is_x[[chr]]) inputs$C_x else inputs$C_auto
     covariates[[chr]] <- C
-    if (single_kinship && !is.null(first_of_kind[[kind]])) {
+    if (inputs$single_kinship && !is.null(first_of_kind[[kind]])) {
       # One kinship matrix: the null fit is the same on every chromosome
       # with the same covariates.
       vc[[chr]] <- vc[[first_of_kind[[kind]]]]
@@ -137,17 +156,18 @@ setup_scan <- function(genoprobs, pheno, kinship, addcovar, basis, reml,
       next
     }
     first_of_kind[[kind]] <- chr
-    eig <- eigen_kinship(kinship[[chr]][ids, ids])
+    ids <- inputs$ids
+    eig <- eigen_kinship(inputs$kinship[[chr]][ids, ids])
     fit <- fit_null(Z, C, eig, reml, max_iter, tol)
     if (!fit$converged) {
-      warning("The null model for chromosome ", chr, " did not converge in ",
-              max_iter, " iterations.", call. = FALSE)
+      warning("The null model ", if (!is.null(what)) paste0("of ", what, " "),
+              "for chromosome ", chr, " did not converge in ", max_iter,
+              " iterations.", call. = FALSE)
     }
     vc[[chr]] <- fit[c("G", "E", "loglik", "n_iter", "converged", "reml")]
     prepared[[chr]] <- prepare_rotation(Z, C, eig, fit$G, fit$E)
   }
-  list(genoprobs = genoprobs, chrs = chrs, ids = ids, basis = basis,
-       Z = Z, covariates = covariates, vc = vc, prepared = prepared)
+  list(covariates = covariates, vc = vc, prepared = prepared)
 }
 
 # Rotate individuals by the kinship eigenvectors and traits by the
