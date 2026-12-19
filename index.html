@@ -63,7 +63,11 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="qtl2comp">qtl2comp<a class="anchor" aria-label="anchor" href="#qtl2comp"></a>
 </h1></div>
-<p>QTL mapping of compositional traits, such as cell-type proportions, with <a href="https://kbroman.org/qtl2/" class="external-link">R/qtl2</a>. Proportions are mapped to isometric log-ratio coordinates with <a href="https://github.com/alexis-catherine/compcore" class="external-link">compcore</a> and scanned jointly with a multivariate linear mixed model, so results do not depend on the choice of log-ratio basis.</p>
+<!-- badges: start -->
+
+<p>QTL mapping of compositional traits, such as cell-type proportions, with <a href="https://kbroman.org/qtl2/" class="external-link">R/qtl2</a>. Proportions are mapped to isometric log-ratio coordinates with <a href="https://alexisgarretson.com/compcore/" class="external-link">compcore</a> and scanned jointly with a multivariate linear mixed model, so results do not depend on the choice of log-ratio basis.</p>
+<p>It is built for multi-parent and recombinant inbred mouse populations (Diversity Outbred, Collaborative Cross, BXD) and reports founder effects as centred log-ratio effects. It shares its transforms with <a href="https://alexisgarretson.com/compQG/" class="external-link">compQG</a> through compcore.</p>
+<p>Documentation: <a href="https://alexisgarretson.com/qtl2comp/" class="uri">https://alexisgarretson.com/qtl2comp/</a></p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
@@ -82,7 +86,7 @@
 <span><span class="va">eff</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/scan1comp_coef.html">scan1comp_coef</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">genoprobs</span>, <span class="va">sim</span><span class="op">$</span><span class="va">pheno</span>, <span class="va">sim</span><span class="op">$</span><span class="va">kinship</span>,</span>
 <span>                      marker <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.max</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">eff</span><span class="op">)</span></span></code></pre></div>
-<p>See <code><a href="articles/qtl2comp.html">vignette("qtl2comp")</a></code> and, for deconvolved cell types, <code><a href="articles/marker-screen.html">vignette("marker-screen")</a></code>.</p>
+<p>See <a href="https://alexisgarretson.com/qtl2comp/articles/qtl2comp.html">Get started</a> and, for deconvolved cell types, the <a href="https://alexisgarretson.com/qtl2comp/articles/marker-screen.html">marker-gene screen</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="possible-future-additions">Possible future additions<a class="anchor" aria-label="anchor" href="#possible-future-additions"></a>
@@ -91,8 +95,23 @@
 <li>Scans of single named log-ratios.</li>
 <li>A scan across a grid of zero-replacement values.</li>
 <li>Separate X chromosome permutation thresholds.</li>
-<li>Leave-marker-out deconvolution checks for flagged peaks.</li>
+<li>Checks that drop one marker gene at a time from the deconvolution, for peaks flagged by the marker screen.</li>
 </ul>
+</div>
+<div class="section level2">
+<h2 id="related-packages">Related packages<a class="anchor" aria-label="anchor" href="#related-packages"></a>
+</h2>
+<p>Sibling packages: <a href="https://alexisgarretson.com/compQG/" class="external-link">compQG</a> (animal models of compositions), <a href="https://alexisgarretson.com/rrQG/" class="external-link">rrQG</a> (random regression for non-compositional traits) and <a href="https://alexisgarretson.com/compcore/" class="external-link">compcore</a> (shared log-ratio tools).</p>
+</div>
+<div class="section level2">
+<h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
+</h2>
+<p><code>citation("qtl2comp")</code> gives the reference to cite. Please also cite R/qtl2 (<code>citation("qtl2")</code>).</p>
+</div>
+<div class="section level2">
+<h2 id="getting-help">Getting help<a class="anchor" aria-label="anchor" href="#getting-help"></a>
+</h2>
+<p>Report bugs and ask questions at <a href="https://github.com/alexis-catherine/qtl2comp/issues" class="external-link uri">https://github.com/alexis-catherine/qtl2comp/issues</a>, with a small reproducible example (<code><a href="reference/sim_comp_cross.html">sim_comp_cross()</a></code> makes one quickly).</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">
@@ -121,11 +140,16 @@
 <div class="developers">
 <h2 data-toc-skip>Developers</h2>
 <ul class="list-unstyled">
-<li>Alexis Garretson <br><small class="roles"> Author, maintainer </small>   </li>
+<li>Alexis Garretson <br><small class="roles"> Author, maintainer </small> <a href="https://orcid.org/0000-0002-7260-0131" target="orcid.widget" aria-label="ORCID" class="external-link"><span class="fab fa-orcid orcid" aria-hidden="true"></span></a>  </li>
 </ul>
 </div>
 
-
+<div class="dev-status">
+<h2 data-toc-skip>Dev status</h2>
+<ul class="list-unstyled">
+<li><a href="https://github.com/alexis-catherine/qtl2comp/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/alexis-catherine/qtl2comp/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
+</ul>
+</div>
 
   </aside>
 </div>
