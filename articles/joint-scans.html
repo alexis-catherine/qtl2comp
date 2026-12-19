@@ -171,12 +171,69 @@ coordinates and their full genetic and residual covariance
 (<code><a href="../articles/qtl2comp.html">vignette("qtl2comp")</a></code> shows this with a balance basis).</p>
 </div>
 <div class="section level2">
+<h2 id="scans-of-single-log-ratios-alongside-the-joint-test">Scans of single log-ratios alongside the joint test<a class="anchor" aria-label="anchor" href="#scans-of-single-log-ratios-alongside-the-joint-test"></a>
+</h2>
+<p>The joint test spends <code>7 x 3 = 21</code> degrees of freedom at
+every marker. That suits a locus that shifts the whole composition. A
+locus that moves a single log-ratio, though, adds signal to one
+direction and only noise to the others, so the joint test loses power
+there. In a trial on the Diversity Outbred open-field data of Recla et
+al. (2014), a locus on chromosome 12 that moved only the share of time
+spent in the periphery was clear in a scan of that log-ratio but fell
+short in the joint test.</p>
+<p><code><a href="../reference/scan1comp_lr.html">scan1comp_lr()</a></code> scans log-ratios one at a time, each with
+7 degrees of freedom. By default it scans each part against the
+geometric mean of the rest. <code>logratios = "coords"</code> scans each
+coordinate of a basis, such as a balance basis from
+<code><a href="https://alexisgarretson.com/compcore/reference/comp_sbp_basis.html" class="external-link">comp_sbp_basis()</a></code>, and a character vector scans log-ratios
+chosen in advance.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">by_part</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/scan1comp_lr.html">scan1comp_lr</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">genoprobs</span>, <span class="va">sim</span><span class="op">$</span><span class="va">pheno</span>, <span class="va">sim</span><span class="op">$</span><span class="va">kinship</span><span class="op">)</span></span>
+<span><span class="va">chosen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/scan1comp_lr.html">scan1comp_lr</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">genoprobs</span>, <span class="va">sim</span><span class="op">$</span><span class="va">pheno</span>, <span class="va">sim</span><span class="op">$</span><span class="va">kinship</span>,</span>
+<span>                       logratios <span class="op">=</span> <span class="st">"CM+Fib/Endo+Immune"</span><span class="op">)</span></span>
+<span><span class="va">lr_peaks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>joint <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">joint</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>, <span class="va">chr</span>, <span class="va">max</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">s</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">by_part</span>, <span class="va">chosen</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw">for</span> <span class="op">(</span><span class="va">lr</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">s</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">lr_peaks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="va">lr_peaks</span>, <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">s</span><span class="op">[</span>, <span class="va">lr</span><span class="op">]</span>, <span class="va">chr</span>, <span class="va">max</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">lr_peaks</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">lr_peaks</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">lr</span></span>
+<span>  <span class="op">}</span></span>
+<span><span class="op">}</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">lr_peaks</span>, <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                        1    2    3</span></span>
+<span><span class="co">#&gt; joint               8.06 2.68 2.78</span></span>
+<span><span class="co">#&gt; CM/rest            10.48 2.21 1.82</span></span>
+<span><span class="co">#&gt; Fib/rest            1.61 2.20 2.57</span></span>
+<span><span class="co">#&gt; Endo/rest           2.72 2.10 3.01</span></span>
+<span><span class="co">#&gt; Immune/rest         3.43 2.50 1.09</span></span>
+<span><span class="co">#&gt; CM+Fib/Endo+Immune  4.61 1.40 1.95</span></span></code></pre></div>
+<p>The simulated QTL acts on cardiomyocytes against the rest, so that
+log-ratio scores higher than the joint test at the same marker.</p>
+<p>Several log-ratios are several tests at every marker.
+<code><a href="../reference/scan1comp_lr_perm.html">scan1comp_lr_perm()</a></code> permutes the genotypes once per
+permutation and scans every log-ratio with the same shuffle; its
+<code>max</code> column, the largest <code>-log10 p</code> over every
+log-ratio and the whole genome, gives a threshold that covers them
+all.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">lr_perm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/scan1comp_lr_perm.html">scan1comp_lr_perm</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">genoprobs</span>, <span class="va">sim</span><span class="op">$</span><span class="va">pheno</span>, <span class="va">sim</span><span class="op">$</span><span class="va">kinship</span>,</span>
+<span>                             n_perm <span class="op">=</span> <span class="fl">50</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">lr_perm</span>, alpha <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span></span>
+<span><span class="co">#&gt; LOD thresholds (50 permutations)</span></span>
+<span><span class="co">#&gt;     CM/rest Fib/rest Endo/rest Immune/rest  max</span></span>
+<span><span class="co">#&gt; 0.1    2.77     2.73      2.98        3.09 4.08</span></span></code></pre></div>
+<p>Use at least 1,000 permutations in practice. Choose the log-ratios
+before looking at the scans, and report them beside the joint scan
+rather than instead of it: scans of coordinates depend on the basis, as
+the previous section showed, and a locus whose effect falls between the
+chosen log-ratios is split over them.</p>
+</div>
+<div class="section level2">
 <h2 id="which-parts-move">Which parts move<a class="anchor" aria-label="anchor" href="#which-parts-move"></a>
 </h2>
 <p>A joint peak says that the composition changes, not which parts.
 <code><a href="../reference/scan1comp_coef.html">scan1comp_coef()</a></code> answers that with clr effects, which do
 not depend on the basis.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">peak</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">joint</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.max</a></span><span class="op">(</span><span class="va">joint</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">eff</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/scan1comp_coef.html">scan1comp_coef</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">genoprobs</span>, <span class="va">sim</span><span class="op">$</span><span class="va">pheno</span>, <span class="va">sim</span><span class="op">$</span><span class="va">kinship</span>, marker <span class="op">=</span> <span class="va">peak</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">eff</span><span class="op">)</span></span></code></pre></div>

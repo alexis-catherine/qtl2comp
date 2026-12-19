@@ -46,7 +46,8 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.0.0.9000" id="qtl2comp-0009000">qtl2comp 0.0.0.9000<a class="anchor" aria-label="anchor" href="#qtl2comp-0009000"></a></h2>
-<ul><li>
+<ul><li><p>New <code><a href="../reference/scan1comp_lr.html">scan1comp_lr()</a></code> scans log-ratios one at a time, alongside the joint test of <code><a href="../reference/scan1comp.html">scan1comp()</a></code>: each part against the rest (the default), each ilr coordinate of a basis such as a balance basis, or log-ratios chosen in advance such as <code>"periphery/center+corner"</code>. Each has its own null variance components and <code>alleles - 1</code> degrees of freedom, so a locus that moves a single log-ratio is no longer diluted over all <code>D - 1</code> coordinates. <code><a href="../reference/scan1comp_lr_perm.html">scan1comp_lr_perm()</a></code> gives permutation thresholds per log-ratio and for the maximum over all of them.</p></li>
+<li>
 <p>Fixes from a review and corner-case stress tests:</p>
 <ul><li>A composition with no variation in some log-ratio (every individual the same, or two parts in a fixed ratio) is now an error naming the log-ratio(s); before, the fit “converged” to a meaningless answer.</li>
 <li>Covariates that duplicate the intercept or each other, such as one 0/1 column per sex, are dropped with a message; before, they crashed the fit with an <code><a href="https://rdrr.io/r/base/eigen.html" class="external-link">eigen()</a></code> error.</li>

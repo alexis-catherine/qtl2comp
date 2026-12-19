@@ -77,6 +77,10 @@ makes one quickly).
   : Genome scan of a composition
 - [`scan1comp_perm()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_perm.md)
   : Permutation test for a composition scan
+- [`scan1comp_lr()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_lr.md)
+  : Genome scans of single log-ratios of a composition
+- [`scan1comp_lr_perm()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_lr_perm.md)
+  : Permutation test for scans of single log-ratios
 - [`scan1comp_coef()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_coef.md)
   : Founder allele effects on a composition
 - [`est_comp_vc()`](https://alexisgarretson.com/qtl2comp/reference/est_comp_vc.md)

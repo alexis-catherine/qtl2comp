@@ -2,6 +2,19 @@
 
 ## qtl2comp 0.0.0.9000
 
+- New
+  [`scan1comp_lr()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_lr.md)
+  scans log-ratios one at a time, alongside the joint test of
+  [`scan1comp()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp.md):
+  each part against the rest (the default), each ilr coordinate of a
+  basis such as a balance basis, or log-ratios chosen in advance such as
+  `"periphery/center+corner"`. Each has its own null variance components
+  and `alleles - 1` degrees of freedom, so a locus that moves a single
+  log-ratio is no longer diluted over all `D - 1` coordinates.
+  [`scan1comp_lr_perm()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_lr_perm.md)
+  gives permutation thresholds per log-ratio and for the maximum over
+  all of them.
+
 - Fixes from a review and corner-case stress tests:
 
   - A composition with no variation in some log-ratio (every individual

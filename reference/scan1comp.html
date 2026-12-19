@@ -161,6 +161,8 @@ algorithms for genome-wide association studies. Nature Methods
 <code><a href="plot.comp_coef.html">plot.comp_coef()</a></code>,
 <code><a href="plot.scan1comp.html">plot.scan1comp()</a></code>,
 <code><a href="scan1comp_coef.html">scan1comp_coef()</a></code>,
+<code><a href="scan1comp_lr.html">scan1comp_lr()</a></code>,
+<code><a href="scan1comp_lr_perm.html">scan1comp_lr_perm()</a></code>,
 <code><a href="scan1comp_perm.html">scan1comp_perm()</a></code></p></div>
     </div>
 
@@ -170,7 +172,7 @@ algorithms for genome-wide association studies. Nature Methods
 <span class="r-in"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu">scan1comp</span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">genoprobs</span>, <span class="va">sim</span><span class="op">$</span><span class="va">pheno</span>, <span class="va">sim</span><span class="op">$</span><span class="va">kinship</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">qtl2</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/qtl2/man/find_peaks.html" class="external-link">find_peaks</a></span><span class="op">(</span><span class="va">out</span>, <span class="va">sim</span><span class="op">$</span><span class="va">map</span>, threshold <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   lodindex lodcolumn chr pos      lod</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1        1     pheno   1  24 3.724865</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1        1     pheno   1  24 3.724869</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">out</span>, <span class="va">sim</span><span class="op">$</span><span class="va">map</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="scan1comp-1.png" alt="" width="700" height="433"></span>
 </code></pre></div>
