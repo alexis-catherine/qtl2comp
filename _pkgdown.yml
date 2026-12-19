@@ -19,6 +19,8 @@ reference:
     contents:
       - scan1comp
       - scan1comp_perm
+      - scan1comp_lr
+      - scan1comp_lr_perm
       - scan1comp_coef
       - est_comp_vc
   - title: Plots
