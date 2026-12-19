@@ -12,7 +12,10 @@
 #' With `G` and `E` fixed, the statistic is chi-square with
 #' `(alleles - 1) (D - 1)` degrees of freedom under the null. Results are
 #' `-log10 p`, not LOD, so they compare across compositions with different
-#' numbers of parts. The test does not depend on the ilr basis: any two
+#' numbers of parts. LOD thresholds from qtl2 scans of single traits do not
+#' apply: with 8 founders and 4 parts (21 degrees of freedom), `-log10 p`
+#' of 4 matches a LOD of about 11.7. Use [scan1comp_perm()] for thresholds.
+#' The test does not depend on the ilr basis: any two
 #' bases give the same values.
 #'
 #' Zeros in `pheno` are an error; replace them first with
@@ -35,7 +38,9 @@
 #'   [qtl2::get_x_covar()].
 #' @return A matrix with one row per marker and one column, `-log10 p`, of
 #'   class `scan1comp` and `scan1`, so that [qtl2::find_peaks()] and
-#'   [plot()][plot.scan1comp] work on it. Attributes: `sample_size`, `df`
+#'   [plot()][plot.scan1comp] work on it. `find_peaks()` still calls the
+#'   values `lod`, and its `drop` and `prob` intervals treat them as LOD,
+#'   so read those intervals as rough. Attributes: `sample_size`, `df`
 #'   (degrees of freedom by marker), `basis` and `vc`, the null fit for each
 #'   chromosome.
 #' @references

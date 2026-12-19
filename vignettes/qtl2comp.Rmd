@@ -48,6 +48,13 @@ missing count, so check that peaks hold over a few values of `delta`.
 `vignette("compositional-primer", package = "compcore")` shows how much
 `delta` can change log-ratio variances.
 
+Covariates go in `addcovar`, a numeric matrix with individual ids as row
+names, as in qtl2. The model always has an intercept, so code a factor
+such as sex as one 0/1 column; a column that duplicates the intercept or
+another column, such as a second column for the other sex, is dropped
+with a message. A composition in which some log-ratio does not vary, such
+as two parts in a fixed ratio, is an error that names that log-ratio.
+
 ## Scan
 
 `scan1comp()` fits the genetic and residual covariance matrices of the ilr
@@ -61,6 +68,24 @@ coordinates jointly at each marker. Results are `-log10 p`, with
 out <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship)
 plot(out, sim$map)
 ```
+
+`-log10 p` is not a LOD score, and the two can be far apart. A LOD of `L`
+is a likelihood-ratio statistic of `2 log(10) L`, so the same `-log10 p`
+needs a larger LOD the more degrees of freedom the test has. Here is the
+LOD that matches `-log10 p` of 4 and of 6 with 8 founders:
+
+```{r lod-scale}
+df <- c(`one log-ratio` = 7, `3 parts` = 14, `4 parts` = 21)
+lod_for <- function(neglog10p) {
+  stats::qchisq(10^-neglog10p, df, lower.tail = FALSE) / (2 * log(10))
+}
+round(rbind(`-log10 p = 4` = lod_for(4), `-log10 p = 6` = lod_for(6)), 1)
+```
+
+So LOD thresholds from qtl2 scans of single traits, such as 6 to 8 in DO
+mice, do not apply to `scan1comp()` output; use the permutation thresholds
+below. `qtl2::find_peaks()` still names its column `lod`, and its `drop`
+and `prob` intervals treat the values as LOD, so read them as rough.
 
 The result does not depend on the ilr basis. A balance basis built for its
 meaning gives the same values as the default pivot basis, up to the
@@ -88,6 +113,20 @@ thr <- summary(perm, alpha = 0.05)
 qtl2::find_peaks(out, sim$map, threshold = thr)
 ```
 
+## Single log-ratios
+
+The joint test spreads its degrees of freedom over every way the
+composition can change. When a locus may move only one part against the
+rest, or a balance chosen in advance, `scan1comp_lr()` scans those
+log-ratios one at a time, each with `alleles - 1` degrees of freedom, and
+`scan1comp_lr_perm()` gives thresholds that cover all of them. Report
+them beside the joint scan; `vignette("joint-scans")` shows both.
+
+```{r}
+by_part <- scan1comp_lr(sim$genoprobs, sim$pheno, sim$kinship)
+round(apply(by_part, 2, max), 2)
+```
+
 ## Founder effects
 
 `scan1comp_coef()` estimates the founder effects at a marker and maps them
@@ -109,7 +148,7 @@ plot(eff)
 ## Further reading
 
 * `vignette("joint-scans")` compares the joint scan with one scan per
-  part.
+  part, and with scans of single log-ratios from `scan1comp_lr()`.
 * `vignette("heritability")` turns the null fit into heritabilities and
   genetic correlations on the log-ratio and proportion scales.
 * `vignette("strain-panels")` maps a composition in a panel of inbred
