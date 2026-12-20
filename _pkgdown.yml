@@ -44,6 +44,7 @@ articles:
     contents:
       - joint-scans
       - strain-panels
+      - gene-by-environment
       - marker-screen
   - title: Variance components
     navbar: Variance components
