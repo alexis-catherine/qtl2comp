@@ -44,7 +44,9 @@ log-likelihood that counts as converged.}
 \value{
 A matrix with one row per marker and one column, \verb{-log10 p}, of
 class \code{scan1comp} and \code{scan1}, so that \code{\link[qtl2:find_peaks]{qtl2::find_peaks()}} and
-\link[=plot.scan1comp]{plot()} work on it. Attributes: \code{sample_size}, \code{df}
+\link[=plot.scan1comp]{plot()} work on it. \code{find_peaks()} still calls the
+values \code{lod}, and its \code{drop} and \code{prob} intervals treat them as LOD,
+so read those intervals as rough. Attributes: \code{sample_size}, \code{df}
 (degrees of freedom by marker), \code{basis} and \code{vc}, the null fit for each
 chromosome.
 }
@@ -60,7 +62,10 @@ held fixed across markers, as in GEMMA (Zhou and Stephens 2014).
 With \code{G} and \code{E} fixed, the statistic is chi-square with
 \code{(alleles - 1) (D - 1)} degrees of freedom under the null. Results are
 \verb{-log10 p}, not LOD, so they compare across compositions with different
-numbers of parts. The test does not depend on the ilr basis: any two
+numbers of parts. LOD thresholds from qtl2 scans of single traits do not
+apply: with 8 founders and 4 parts (21 degrees of freedom), \verb{-log10 p}
+of 4 matches a LOD of about 11.7. Use \code{\link[=scan1comp_perm]{scan1comp_perm()}} for thresholds.
+The test does not depend on the ilr basis: any two
 bases give the same values.
 
 Zeros in \code{pheno} are an error; replace them first with

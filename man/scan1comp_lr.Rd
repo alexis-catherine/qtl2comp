@@ -50,7 +50,8 @@ log-likelihood that counts as converged.}
 A matrix with one row per marker and one column of \verb{-log10 p}
 per log-ratio, of class \code{scan1comp} and \code{scan1}, so that
 \code{\link[qtl2:find_peaks]{qtl2::find_peaks()}} and \link[=plot.scan1comp]{plot()} (with \code{lodcolumn})
-work on it. Attributes: \code{sample_size}, \code{df} (a matrix of degrees of
+work on it; as for \code{\link[=scan1comp]{scan1comp()}}, the values are not LOD scores.
+Attributes: \code{sample_size}, \code{df} (a matrix of degrees of
 freedom by marker and log-ratio), \code{weights} (the clr weights of each
 log-ratio), \code{logratios} (the log-ratio values used, one column per
 log-ratio, for follow-up with \code{\link[qtl2:scan1coef]{qtl2::scan1coef()}} or
