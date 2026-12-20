@@ -87,7 +87,9 @@ A matrix with one row per marker and one column of `-log10 p` per
 log-ratio, of class `scan1comp` and `scan1`, so that
 [`qtl2::find_peaks()`](https://rdrr.io/pkg/qtl2/man/find_peaks.html) and
 [plot()](https://alexisgarretson.com/qtl2comp/reference/plot.scan1comp.md)
-(with `lodcolumn`) work on it. Attributes: `sample_size`, `df` (a matrix
+(with `lodcolumn`) work on it; as for
+[`scan1comp()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp.md),
+the values are not LOD scores. Attributes: `sample_size`, `df` (a matrix
 of degrees of freedom by marker and log-ratio), `weights` (the clr
 weights of each log-ratio), `logratios` (the log-ratio values used, one
 column per log-ratio, for follow-up with

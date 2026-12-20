@@ -80,16 +80,22 @@ A matrix with one row per marker and one column, `-log10 p`, of class
 `scan1comp` and `scan1`, so that
 [`qtl2::find_peaks()`](https://rdrr.io/pkg/qtl2/man/find_peaks.html) and
 [plot()](https://alexisgarretson.com/qtl2comp/reference/plot.scan1comp.md)
-work on it. Attributes: `sample_size`, `df` (degrees of freedom by
-marker), `basis` and `vc`, the null fit for each chromosome.
+work on it. `find_peaks()` still calls the values `lod`, and its `drop`
+and `prob` intervals treat them as LOD, so read those intervals as
+rough. Attributes: `sample_size`, `df` (degrees of freedom by marker),
+`basis` and `vc`, the null fit for each chromosome.
 
 ## Details
 
 With `G` and `E` fixed, the statistic is chi-square with
 `(alleles - 1) (D - 1)` degrees of freedom under the null. Results are
 `-log10 p`, not LOD, so they compare across compositions with different
-numbers of parts. The test does not depend on the ilr basis: any two
-bases give the same values.
+numbers of parts. LOD thresholds from qtl2 scans of single traits do not
+apply: with 8 founders and 4 parts (21 degrees of freedom), `-log10 p`
+of 4 matches a LOD of about 11.7. Use
+[`scan1comp_perm()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_perm.md)
+for thresholds. The test does not depend on the ilr basis: any two bases
+give the same values.
 
 Zeros in `pheno` are an error; replace them first with
 [`compcore::comp_replace_zeros()`](https://alexisgarretson.com/compcore/reference/comp_replace_zeros.html).
@@ -130,6 +136,6 @@ sim <- sim_comp_cross(n = 100, n_chr = 2, seed = 1)
 out <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship)
 qtl2::find_peaks(out, sim$map, threshold = 3)
 #>   lodindex lodcolumn chr pos      lod
-#> 1        1     pheno   1  24 3.724869
+#> 1        1     pheno   1  24 3.724865
 plot(out, sim$map)
 ```

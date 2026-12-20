@@ -179,9 +179,12 @@ own genetic variance. Report them only when the question is about the
 percentages as measured.</p>
 <p>With covariates, give <code>mu</code> as the matrix of fixed-effect
 predictions, one row per mouse, so that the Monte Carlo integral
-averages over the covariate values in the data:</p>
+averages over the covariate values in the data. Take the columns that
+the fit kept, because <code><a href="../reference/est_comp_vc.html">est_comp_vc()</a></code> drops covariates that
+are constant or that duplicate others:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">C</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>intercept <span class="op">=</span> <span class="fl">1</span>, <span class="va">addcovar</span><span class="op">[</span><span class="va">vc</span><span class="op">$</span><span class="va">ids</span>, , drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">C</span> <span class="op">&lt;-</span> <span class="va">C</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">vc</span><span class="op">$</span><span class="va">B</span><span class="op">)</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span></span>
 <span><span class="va">props</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://alexisgarretson.com/compcore/reference/comp_to_proportion.html" class="external-link">comp_to_proportion</a></span><span class="op">(</span><span class="va">C</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="va">vc</span><span class="op">$</span><span class="va">B</span>, <span class="va">vc</span><span class="op">$</span><span class="va">G</span>, <span class="va">vc</span><span class="op">$</span><span class="va">E</span>, <span class="va">vc</span><span class="op">$</span><span class="va">basis</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">

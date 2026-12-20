@@ -148,7 +148,7 @@ this panel its peak ranges from about 2.5 to 4.5 on the `-log10 p`
 scale, so expect to detect only large effects in panels of this size.
 
 With `perm_blocks`, `perm_strata` cannot be used as well. In a panel
-with mice of both sexes, add sex through `addcovar`.
+with mice of both sexes, add sex through `addcovar` as one 0/1 column.
 
 ## Founder effects
 

@@ -128,11 +128,15 @@ percentages as measured.
 
 With covariates, give `mu` as the matrix of fixed-effect predictions,
 one row per mouse, so that the Monte Carlo integral averages over the
-covariate values in the data:
+covariate values in the data. Take the columns that the fit kept,
+because
+[`est_comp_vc()`](https://alexisgarretson.com/qtl2comp/reference/est_comp_vc.md)
+drops covariates that are constant or that duplicate others:
 
 ``` r
 
 C <- cbind(intercept = 1, addcovar[vc$ids, , drop = FALSE])
+C <- C[, rownames(vc$B), drop = FALSE]
 props <- comp_to_proportion(C %*% vc$B, vc$G, vc$E, vc$basis, seed = 1)
 ```
 

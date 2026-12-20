@@ -135,7 +135,8 @@ log-likelihood that counts as converged.</p></dd>
     <p>A matrix with one row per marker and one column of <code>-log10 p</code>
 per log-ratio, of class <code>scan1comp</code> and <code>scan1</code>, so that
 <code><a href="https://rdrr.io/pkg/qtl2/man/find_peaks.html" class="external-link">qtl2::find_peaks()</a></code> and <a href="plot.scan1comp.html">plot()</a> (with <code>lodcolumn</code>)
-work on it. Attributes: <code>sample_size</code>, <code>df</code> (a matrix of degrees of
+work on it; as for <code><a href="scan1comp.html">scan1comp()</a></code>, the values are not LOD scores.
+Attributes: <code>sample_size</code>, <code>df</code> (a matrix of degrees of
 freedom by marker and log-ratio), <code>weights</code> (the clr weights of each
 log-ratio), <code>logratios</code> (the log-ratio values used, one column per
 log-ratio, for follow-up with <code><a href="https://rdrr.io/pkg/qtl2/man/scan1coef.html" class="external-link">qtl2::scan1coef()</a></code> or

@@ -5,7 +5,10 @@ QTL mapping of compositional traits, such as cell-type proportions, with
 log-ratio coordinates with
 [compcore](https://alexisgarretson.com/compcore/) and scanned jointly
 with a multivariate linear mixed model, so results do not depend on the
-choice of log-ratio basis.
+choice of log-ratio basis. Scans of single log-ratios, such as each part
+against the rest, can be run alongside the joint scan. Scans report
+`-log10 p`, not LOD, so LOD thresholds from single-trait qtl2 scans do
+not apply; use the permutation thresholds.
 
 It is built for multi-parent and recombinant inbred mouse populations
 (Diversity Outbred, Collaborative Cross, BXD) and reports founder
@@ -30,6 +33,8 @@ library(qtl2comp)
 sim <- sim_comp_cross(n = 200, seed = 1)
 out <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship)
 plot(out, sim$map)
+perm <- scan1comp_perm(sim$genoprobs, sim$pheno, sim$kinship, n_perm = 1000)
+qtl2::find_peaks(out, sim$map, threshold = summary(perm))
 eff <- scan1comp_coef(sim$genoprobs, sim$pheno, sim$kinship,
                       marker = rownames(out)[which.max(out)])
 plot(eff)
@@ -42,7 +47,6 @@ screen](https://alexisgarretson.com/qtl2comp/articles/marker-screen.html).
 
 ## Possible future additions
 
-- Scans of single named log-ratios.
 - A scan across a grid of zero-replacement values.
 - Separate X chromosome permutation thresholds.
 - Checks that drop one marker gene at a time from the deconvolution, for

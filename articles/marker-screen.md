@@ -18,7 +18,10 @@ Start from the gene-by-type signature behind the deconvolution, such as
 the mean normalised expression of each gene in each cell type of the
 single-cell reference.
 [`find_marker_genes()`](https://alexisgarretson.com/qtl2comp/reference/find_marker_genes.md)
-keeps the genes most specific to each type.
+keeps the genes most specific to each type. A gene must be at least
+twice as high in the type as the mean of the others (`min_lfc = 1`), so
+genes expressed alike everywhere, such as Actb here, are never markers,
+and a type can get fewer than `n_top` genes.
 
 ``` r
 
@@ -79,8 +82,14 @@ gene_pos <- data.frame(gene = c("Acta2", "Myh6", "Pecam1"),
 Give the composition QTL peaks, for example from
 [`qtl2::find_peaks()`](https://rdrr.io/pkg/qtl2/man/find_peaks.html) on
 [`scan1comp()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp.md)
-output. An eQTL within `window` of a peak flags it. Flags are cis when
-the gene lies near its own eQTL, and trans otherwise.
+output. Only `chr` and `pos` are used. The `lod` column that
+`find_peaks()` adds holds `-log10 p` for
+[`scan1comp()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp.md)
+output, whereas the eQTL peaks below are true LOD scores from
+[`qtl2::scan1()`](https://rdrr.io/pkg/qtl2/man/scan1.html), so the two
+thresholds are on different scales. An eQTL within `window` of a peak
+flags it. Flags are cis when the gene lies near its own eQTL, and trans
+otherwise.
 
 ``` r
 

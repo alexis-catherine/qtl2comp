@@ -47,6 +47,14 @@ missing count, so check that peaks hold over a few values of `delta`.
 [`vignette("compositional-primer", package = "compcore")`](https://alexisgarretson.com/compcore/articles/compositional-primer.html)
 shows how much `delta` can change log-ratio variances.
 
+Covariates go in `addcovar`, a numeric matrix with individual ids as row
+names, as in qtl2. The model always has an intercept, so code a factor
+such as sex as one 0/1 column; a column that duplicates the intercept or
+another column, such as a second column for the other sex, is dropped
+with a message. A composition in which some log-ratio does not vary,
+such as two parts in a fixed ratio, is an error that names that
+log-ratio.
+
 ## Scan
 
 [`scan1comp()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp.md)
@@ -66,6 +74,31 @@ plot(out, sim$map)
 
 ![](qtl2comp_files/figure-html/unnamed-chunk-5-1.png)
 
+`-log10 p` is not a LOD score, and the two can be far apart. A LOD of
+`L` is a likelihood-ratio statistic of `2 log(10) L`, so the same
+`-log10 p` needs a larger LOD the more degrees of freedom the test has.
+Here is the LOD that matches `-log10 p` of 4 and of 6 with 8 founders:
+
+``` r
+
+df <- c(`one log-ratio` = 7, `3 parts` = 14, `4 parts` = 21)
+lod_for <- function(neglog10p) {
+  stats::qchisq(10^-neglog10p, df, lower.tail = FALSE) / (2 * log(10))
+}
+round(rbind(`-log10 p = 4` = lod_for(4), `-log10 p = 6` = lod_for(6)), 1)
+#>              one log-ratio 3 parts 4 parts
+#> -log10 p = 4           6.5     9.2    11.7
+#> -log10 p = 6           8.8    11.9    14.6
+```
+
+So LOD thresholds from qtl2 scans of single traits, such as 6 to 8 in DO
+mice, do not apply to
+[`scan1comp()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp.md)
+output; use the permutation thresholds below.
+[`qtl2::find_peaks()`](https://rdrr.io/pkg/qtl2/man/find_peaks.html)
+still names its column `lod`, and its `drop` and `prob` intervals treat
+the values as LOD, so read them as rough.
+
 The result does not depend on the ilr basis. A balance basis built for
 its meaning gives the same values as the default pivot basis, up to the
 convergence tolerance of the fit.
@@ -77,7 +110,7 @@ rownames(partition) <- colnames(sim$pheno)
 balance <- compcore::comp_sbp_basis(partition)
 out_b <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship, basis = balance)
 max(abs(unclass(out_b) - unclass(out)))
-#> [1] 0.001239751
+#> [1] 0.001239304
 ```
 
 ## Thresholds
@@ -93,8 +126,30 @@ perm <- scan1comp_perm(sim$genoprobs, sim$pheno, sim$kinship, n_perm = 50,
                        seed = 1)
 thr <- summary(perm, alpha = 0.05)
 qtl2::find_peaks(out, sim$map, threshold = thr)
-#>   lodindex lodcolumn chr pos     lod
-#> 1        1     pheno   1  23 8.06318
+#>   lodindex lodcolumn chr pos      lod
+#> 1        1     pheno   1  23 8.063166
+```
+
+## Single log-ratios
+
+The joint test spreads its degrees of freedom over every way the
+composition can change. When a locus may move only one part against the
+rest, or a balance chosen in advance,
+[`scan1comp_lr()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_lr.md)
+scans those log-ratios one at a time, each with `alleles - 1` degrees of
+freedom, and
+[`scan1comp_lr_perm()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_lr_perm.md)
+gives thresholds that cover all of them. Report them beside the joint
+scan;
+[`vignette("joint-scans")`](https://alexisgarretson.com/qtl2comp/articles/joint-scans.md)
+shows both.
+
+``` r
+
+by_part <- scan1comp_lr(sim$genoprobs, sim$pheno, sim$kinship)
+round(apply(by_part, 2, max), 2)
+#>     CM/rest    Fib/rest   Endo/rest Immune/rest 
+#>       10.48        2.57        3.01        3.43
 ```
 
 ## Founder effects
@@ -128,12 +183,14 @@ eff
 plot(eff)
 ```
 
-![](qtl2comp_files/figure-html/unnamed-chunk-8-1.png)
+![](qtl2comp_files/figure-html/unnamed-chunk-9-1.png)
 
 ## Further reading
 
 - [`vignette("joint-scans")`](https://alexisgarretson.com/qtl2comp/articles/joint-scans.md)
-  compares the joint scan with one scan per part.
+  compares the joint scan with one scan per part, and with scans of
+  single log-ratios from
+  [`scan1comp_lr()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_lr.md).
 - [`vignette("heritability")`](https://alexisgarretson.com/qtl2comp/articles/heritability.md)
   turns the null fit into heritabilities and genetic correlations on the
   log-ratio and proportion scales.

@@ -87,7 +87,10 @@ only cis eQTL would have missed it.</p>
 <p>Start from the gene-by-type signature behind the deconvolution, such
 as the mean normalised expression of each gene in each cell type of the
 single-cell reference. <code><a href="../reference/find_marker_genes.html">find_marker_genes()</a></code> keeps the genes
-most specific to each type.</p>
+most specific to each type. A gene must be at least twice as high in the
+type as the mean of the others (<code>min_lfc = 1</code>), so genes
+expressed alike everywhere, such as Actb here, are never markers, and a
+type can get fewer than <code>n_top</code> genes.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">signature</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
 <span>  Myh6   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>CM <span class="op">=</span> <span class="fl">60</span>, Fib <span class="op">=</span> <span class="fl">0.2</span>, Endo <span class="op">=</span> <span class="fl">0.3</span>, Mural <span class="op">=</span> <span class="fl">0.4</span><span class="op">)</span>,</span>
@@ -138,9 +141,14 @@ in DO and CC and 6 in BXD.</p>
 <h2 id="screen">Screen<a class="anchor" aria-label="anchor" href="#screen"></a>
 </h2>
 <p>Give the composition QTL peaks, for example from
-<code><a href="https://rdrr.io/pkg/qtl2/man/find_peaks.html" class="external-link">qtl2::find_peaks()</a></code> on <code><a href="../reference/scan1comp.html">scan1comp()</a></code> output. An
-eQTL within <code>window</code> of a peak flags it. Flags are cis when
-the gene lies near its own eQTL, and trans otherwise.</p>
+<code><a href="https://rdrr.io/pkg/qtl2/man/find_peaks.html" class="external-link">qtl2::find_peaks()</a></code> on <code><a href="../reference/scan1comp.html">scan1comp()</a></code> output. Only
+<code>chr</code> and <code>pos</code> are used. The <code>lod</code>
+column that <code>find_peaks()</code> adds holds <code>-log10 p</code>
+for <code><a href="../reference/scan1comp.html">scan1comp()</a></code> output, whereas the eQTL peaks below are
+true LOD scores from <code><a href="https://rdrr.io/pkg/qtl2/man/scan1.html" class="external-link">qtl2::scan1()</a></code>, so the two thresholds
+are on different scales. An eQTL within <code>window</code> of a peak
+flags it. Flags are cis when the gene lies near its own eQTL, and trans
+otherwise.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">peaks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>chr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2"</span>, <span class="st">"11"</span>, <span class="st">"7"</span><span class="op">)</span>, pos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">114.0</span>, <span class="fl">70.2</span>, <span class="fl">30.5</span><span class="op">)</span>,</span>
 <span>                    lod <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">7.2</span>, <span class="fl">6.1</span>, <span class="fl">5.8</span><span class="op">)</span><span class="op">)</span></span>
