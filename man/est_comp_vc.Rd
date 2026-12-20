@@ -35,7 +35,10 @@ log-likelihood that counts as converged.}
 \value{
 An object of class \code{comp_vc}: a list with \code{G}, \code{E} (ilr scale),
 \code{B} (fixed effects), \code{loglik} (restricted with REML), \code{n_iter},
-\code{converged}, \code{reml}, \code{basis} and \code{ids}.
+\code{converged}, \code{rel_change} (the relative change in log-likelihood at
+the last iteration, to compare with \code{tol}), \code{reml}, \code{basis}, \code{ids},
+\code{fitted} (the fixed-effect prediction of each individual on the ilr
+scale) and \code{kinship_scale} (the mean of \verb{diag(2K)}).
 }
 \description{
 Fits the multivariate linear mixed model \verb{Z = C B + u + e} to the ilr
@@ -47,10 +50,6 @@ with an EM algorithm. This is the null model that \code{\link[=scan1comp]{scan1c
 each chromosome.
 }
 \details{
-ML estimates of \code{G} and \code{E} are biased downward by the fixed effects,
-which matters with many covariates such as DO generation or batch. REML
-removes that bias, as in \code{\link[qtl2:est_herit]{qtl2::est_herit()}}, and is the default.
-
 Because \code{G} and \code{E} are unstructured, the fit is equivariant: under
 another basis the estimates are \verb{Q' G Q} and \verb{Q' E Q}, and the
 log-likelihood is unchanged. Basis-free summaries such as the
@@ -62,6 +61,31 @@ kinship is a coancestry, and twice it is the additive relationship
 matrix. With two parts, \code{G / (G + E)} is the heritability
 \code{qtl2::est_herit()} gives for the single log-ratio.
 }
+\section{REML or ML}{
+ ML estimates of \code{G} and \code{E} are biased downward by
+the fixed effects, because ML does not count the degrees of freedom the
+covariates use. The bias grows with the number of covariates relative
+to the number of individuals, as with DO generation or batch. REML
+removes it, as in \code{\link[qtl2:est_herit]{qtl2::est_herit()}}, and is the default. The two
+can differ noticeably for heritability: in about 185 DO mice with
+several covariates, total compositional heritability was 0.18 by ML
+and 0.22 by REML for the same data. When comparing with ML estimates
+from other software, or when the analysis plan fixes one, set \code{reml}
+to match, and consider reporting both.
+}
+
+\section{Heritability summaries}{
+ \code{G} is per unit of \verb{2K}, so the
+genetic covariance among the individuals measured is \code{G} times the
+mean of \verb{diag(2K)}: about \code{G} in outbred mice such as the DO, and \verb{2G}
+in inbred strains such as the CC or BXD, where \code{diag(K)} is 1.
+\link[=summary.comp_vc]{summary()} applies that scaling by default and
+returns total compositional heritability, its range over
+log-contrasts, the leading genetic direction, and pairwise log-ratio
+heritabilities and genetic correlations, from
+\code{\link[compcore:comp_vc_summary]{compcore::comp_vc_summary()}}.
+}
+
 \examples{
 sim <- sim_comp_cross(n = 80, n_chr = 1, seed = 1)
 vc <- est_comp_vc(sim$pheno, sim$kinship[["1"]])
@@ -84,6 +108,7 @@ Other scans:
 \code{\link[=scan1comp_coef]{scan1comp_coef()}},
 \code{\link[=scan1comp_lr]{scan1comp_lr()}},
 \code{\link[=scan1comp_lr_perm]{scan1comp_lr_perm()}},
-\code{\link[=scan1comp_perm]{scan1comp_perm()}}
+\code{\link[=scan1comp_perm]{scan1comp_perm()}},
+\code{\link[=summary.comp_vc]{summary.comp_vc()}}
 }
 \concept{scans}

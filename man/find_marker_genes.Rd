@@ -16,7 +16,8 @@ find_marker_genes(
 \item{signature}{Numeric matrix with genes as rows (named) and cell types
 as columns (named), on a normalised scale such as counts per 10,000.}
 
-\item{n_top}{Number of marker genes to keep per cell type.}
+\item{n_top}{Number of marker genes to keep per cell type; \code{Inf} keeps
+every gene that passes \code{min_expr} and \code{min_lfc}.}
 
 \item{min_expr}{Minimum expression in the cell type itself.}
 
@@ -38,6 +39,15 @@ type \code{t} is \verb{log2((x_t + pseudo) / (mean of the other types + pseudo))
 among genes with \code{x_t} above \code{min_expr} and specificity of at least
 \code{min_lfc}. Genes expressed alike in every type, such as housekeeping
 genes, are never markers, so a type can get fewer than \code{n_top} genes.
+}
+\details{
+The top 100 genes per type are a convenient screen, but a deconvolution
+method does not read only those: BayesPrism, for example, can use every
+gene in its reference, so a gene outside the top 100 with a strong eQTL
+can still move an estimated proportion. For a wider screen, use
+\code{n_top = Inf}, which keeps every gene that passes \code{min_expr} and
+\code{min_lfc}, and raise \code{min_lfc} (to 2, say) to set the minimum
+specificity a gene needs to count.
 }
 \examples{
 signature <- rbind(Myh6 = c(CM = 50, Fib = 0.1, Endo = 0.2),

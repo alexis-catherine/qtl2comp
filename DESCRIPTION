@@ -1,6 +1,6 @@
 Package: qtl2comp
 Title: QTL Mapping of Compositional Traits with 'qtl2'
-Version: 0.0.0.9000
+Version: 0.0.0.9001
 Date: 2026-12-18
 Authors@R:
     person("Alexis", "Garretson", email = "alexis.garretson@genetics.utah.edu",
@@ -21,9 +21,10 @@ Roxygen: list(markdown = TRUE)
 Depends:
     R (>= 4.1.0)
 Imports:
-    compcore,
+    compcore (>= 0.0.0.9002),
     qtl2 (>= 0.28),
     graphics,
+    parallel,
     stats,
     withr
 Suggests:

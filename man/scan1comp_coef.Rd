@@ -78,6 +78,7 @@ Other scans:
 \code{\link[=scan1comp]{scan1comp()}},
 \code{\link[=scan1comp_lr]{scan1comp_lr()}},
 \code{\link[=scan1comp_lr_perm]{scan1comp_lr_perm()}},
-\code{\link[=scan1comp_perm]{scan1comp_perm()}}
+\code{\link[=scan1comp_perm]{scan1comp_perm()}},
+\code{\link[=summary.comp_vc]{summary.comp_vc()}}
 }
 \concept{scans}

@@ -24,6 +24,7 @@ reference:
       - scan1comp_coef
       - comp_strain_response
       - est_comp_vc
+      - summary.comp_vc
   - title: Plots
     contents:
       - plot.scan1comp

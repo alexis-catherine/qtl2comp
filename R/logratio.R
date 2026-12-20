@@ -52,12 +52,14 @@
 #' @return A matrix with one row per marker and one column of `-log10 p`
 #'   per log-ratio, of class `scan1comp` and `scan1`, so that
 #'   [qtl2::find_peaks()] and [plot()][plot.scan1comp] (with `lodcolumn`)
-#'   work on it. Attributes: `sample_size`, `df` (a matrix of degrees of
+#'   work on it; as for [scan1comp()], the values are not LOD scores.
+#'   Attributes: `sample_size`, `df` (a matrix of degrees of
 #'   freedom by marker and log-ratio), `weights` (the clr weights of each
 #'   log-ratio), `logratios` (the log-ratio values used, one column per
 #'   log-ratio, for follow-up with [qtl2::scan1coef()] or
-#'   [qtl2::est_herit()]) and `vc`, the null fit of each log-ratio on each
-#'   chromosome.
+#'   [qtl2::est_herit()]), `vc`, the null fit of each log-ratio on each
+#'   chromosome, and `converged`, a logical matrix (chromosomes by
+#'   log-ratios) of whether each null fit converged.
 #' @family scans
 #' @export
 #' @examples
@@ -71,35 +73,41 @@
 #' plot(bal, sim$map)
 scan1comp_lr <- function(genoprobs, pheno, kinship, logratios = "parts",
                          addcovar = NULL, Xcovar = NULL, basis = NULL,
-                         reml = TRUE, max_iter = 2000, tol = 1e-8) {
+                         reml = TRUE, max_iter = 2000, tol = 1e-8,
+                         cores = 1) {
+  cores <- check_cores(cores)
   setup <- setup_lr(genoprobs, pheno, kinship, logratios, addcovar, Xcovar,
-                    basis, reml, max_iter, tol)
+                    basis, reml, max_iter, tol, cores)
   labels <- colnames(setup$W)
-  n_markers <- vapply(setup$chrs,
-                      function(chr) dim(setup$genoprobs[[chr]])[3], 1L)
-  out <- matrix(0, sum(n_markers), length(labels))
-  df <- out
-  colnames(out) <- colnames(df) <- labels
-  rows <- character(0)
-  offset <- 0
-  for (chr in setup$chrs) {
+  by_chr <- par_lapply(setup$chrs, function(chr) {
     probs <- setup$genoprobs[[chr]][setup$ids, , , drop = FALSE]
-    idx <- offset + seq_len(n_markers[[chr]])
-    for (j in seq_along(labels)) {
-      res <- scan_markers(setup$fits[[j]]$prepared[[chr]], probs)
-      out[idx, j] <- res$neglog10p
-      df[idx, j] <- res$df
-    }
-    rows <- c(rows, dimnames(probs)[[3]])
-    offset <- offset + n_markers[[chr]]
-  }
-  rownames(out) <- rownames(df) <- rows
+    results <- scan_markers_multi(lapply(setup$fits, function(f)
+      f$prepared[[chr]]), probs)
+    list(neglog10p = vapply(results, `[[`, numeric(dim(probs)[3]),
+                            "neglog10p"),
+         df = vapply(results, `[[`, numeric(dim(probs)[3]), "df"),
+         markers = dimnames(probs)[[3]])
+  }, cores)
+  out <- do.call(rbind, lapply(by_chr, function(x)
+    matrix(x$neglog10p, ncol = length(labels))))
+  df <- do.call(rbind, lapply(by_chr, function(x)
+    matrix(x$df, ncol = length(labels))))
+  colnames(out) <- colnames(df) <- labels
+  rownames(out) <- rownames(df) <- unlist(lapply(by_chr, `[[`, "markers"))
   attr(out, "sample_size") <- stats::setNames(rep(length(setup$ids),
                                                   length(labels)), labels)
   attr(out, "df") <- df
   attr(out, "weights") <- setup$W
   attr(out, "logratios") <- setup$Y
   attr(out, "vc") <- stats::setNames(lapply(setup$fits, `[[`, "vc"), labels)
+  attr(out, "converged") <- vapply(setup$fits, function(f)
+    vapply(f$vc, `[[`, logical(1), "converged"),
+    logical(length(setup$chrs)))
+  if (!is.matrix(attr(out, "converged"))) {
+    attr(out, "converged") <- matrix(attr(out, "converged"),
+                                     nrow = length(setup$chrs))
+  }
+  dimnames(attr(out, "converged")) <- list(setup$chrs, labels)
   class(out) <- c("scan1comp", "scan1", "matrix")
   out
 }
@@ -138,12 +146,14 @@ scan1comp_lr_perm <- function(genoprobs, pheno, kinship, logratios = "parts",
                               addcovar = NULL, Xcovar = NULL, basis = NULL,
                               reml = TRUE, n_perm = 1000,
                               perm_strata = NULL, perm_blocks = NULL,
-                              seed = NULL, max_iter = 2000, tol = 1e-8) {
+                              seed = NULL, max_iter = 2000, tol = 1e-8,
+                              cores = 1) {
   if (!is.null(perm_strata) && !is.null(perm_blocks)) {
     stop("Give `perm_strata` or `perm_blocks`, not both.", call. = FALSE)
   }
+  cores <- check_cores(cores)
   setup <- setup_lr(genoprobs, pheno, kinship, logratios, addcovar, Xcovar,
-                    basis, reml, max_iter, tol)
+                    basis, reml, max_iter, tol, cores)
   ids <- setup$ids
   labels <- colnames(setup$W)
   strata <- check_perm_groups(perm_strata, ids, "perm_strata")
@@ -151,20 +161,21 @@ scan1comp_lr_perm <- function(genoprobs, pheno, kinship, logratios = "parts",
   if (is.null(seed)) {
     seed <- withr::with_preserve_seed(sample.int(.Machine$integer.max, 1))
   }
-  maxima <- withr::with_seed(seed, {
-    out <- matrix(0, n_perm, length(labels))
-    for (p in seq_len(n_perm)) {
-      order <- permute_ids(length(ids), strata, blocks)
-      for (chr in setup$chrs) {
-        probs <- setup$genoprobs[[chr]][ids[order], , , drop = FALSE]
-        for (j in seq_along(labels)) {
-          res <- scan_markers(setup$fits[[j]]$prepared[[chr]], probs)
-          out[p, j] <- max(out[p, j], res$neglog10p)
-        }
+  orders <- withr::with_seed(seed, lapply(seq_len(n_perm), function(p)
+    permute_ids(length(ids), strata, blocks)))
+  maxima <- par_lapply(orders, function(order) {
+    best <- numeric(length(labels))
+    for (chr in setup$chrs) {
+      probs <- setup$genoprobs[[chr]][ids[order], , , drop = FALSE]
+      results <- scan_markers_multi(lapply(setup$fits, function(f)
+        f$prepared[[chr]]), probs)
+      for (j in seq_along(labels)) {
+        best[j] <- max(best[j], results[[j]]$neglog10p)
       }
     }
-    out
-  })
+    best
+  }, cores)
+  maxima <- matrix(unlist(maxima), ncol = length(labels), byrow = TRUE)
   out <- cbind(maxima, apply(maxima, 1, max))
   colnames(out) <- c(labels, "max")
   attr(out, "seed") <- seed
@@ -177,7 +188,7 @@ scan1comp_lr_perm <- function(genoprobs, pheno, kinship, logratios = "parts",
 # Checked inputs, the log-ratio values and weights, and a univariate null
 # fit of each log-ratio on each chromosome.
 setup_lr <- function(genoprobs, pheno, kinship, logratios, addcovar, Xcovar,
-                     basis, reml, max_iter, tol) {
+                     basis, reml, max_iter, tol, cores = 1) {
   inputs <- setup_inputs(genoprobs, pheno, kinship, addcovar, Xcovar)
   Y <- inputs$pheno[inputs$ids, , drop = FALSE]
   # comp_ilr() runs compcore's composition checks (negative values and so
@@ -189,7 +200,7 @@ setup_lr <- function(genoprobs, pheno, kinship, logratios, addcovar, Xcovar,
   check_lr_variation(L, inputs$C_auto)
   fits <- lapply(colnames(L), function(lab) {
     null_fits(L[, lab, drop = FALSE], inputs, reml, max_iter, tol,
-              what = paste0("`", lab, "`"))
+              what = paste0("`", lab, "`"), cores = cores)
   })
   c(inputs[c("genoprobs", "chrs", "ids")], list(W = W, Y = L, fits = fits))
 }
