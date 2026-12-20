@@ -26,6 +26,19 @@
 #' group. When a group, such as a high-fat diet, inflates the variance of
 #' the composition, check the result with separate scans in each group.
 #'
+#' The model also has no genotype-by-covariate random effect, so
+#' polygenic interaction (strains, or genetically similar individuals,
+#' responding differently to the covariate across the genome) inflates the
+#' interaction test. This is severe when replicates of inbred strains are
+#' spread over both levels of the covariate, and the scan warns then: in
+#' BXD mice on two diets the median interaction statistic was five times
+#' its null expectation. There, either set thresholds with
+#' [scan1comp_perm()] and `perm_blocks` by strain, which keeps that
+#' structure, or scan each strain's response from
+#' [comp_strain_response()]. In outbred samples, check the calibration of
+#' the interaction scan (for example, the median statistic) before reading
+#' its p-values.
+#'
 #' On the X chromosome, give `Xcovar` from [qtl2::get_x_covar()]; its
 #' columns are added to the covariates for X only, and the null model is
 #' refitted with them, as in [qtl2::scan1()]. Use genotype probabilities
@@ -138,7 +151,11 @@ setup_scan <- function(genoprobs, pheno, kinship, addcovar, basis, reml,
   attr(Z, "basis") <- NULL
   check_z_rank(Z, inputs$C_auto, basis)
   fits <- null_fits(Z, inputs, reml, max_iter, tol)
-  if (!is.null(intcovar)) intcovar <- intcovar[inputs$ids, , drop = FALSE]
+  if (!is.null(intcovar)) {
+    intcovar <- intcovar[inputs$ids, , drop = FALSE]
+    warn_split_replicates(inputs$kinship[[1]][inputs$ids, inputs$ids],
+                          intcovar)
+  }
   c(inputs[c("genoprobs", "chrs", "ids")],
     list(basis = basis, Z = Z, intcovar = intcovar), fits)
 }
@@ -160,6 +177,27 @@ add_intcovar <- function(addcovar, intcovar) {
   new <- setdiff(colnames(intcovar), colnames(addcovar))
   if (!length(new)) return(addcovar)
   cbind(addcovar, intcovar[rownames(addcovar), new, drop = FALSE])
+}
+
+# Warn when individuals with identical genotypes (replicates of an inbred
+# strain: equal rows of the kinship matrix) differ in `intcovar`; polygenic
+# interaction then inflates the interaction test.
+warn_split_replicates <- function(K, intcovar) {
+  key <- apply(round(K, 8), 1, paste, collapse = ",")
+  groups <- split(seq_along(key), key)
+  groups <- groups[lengths(groups) > 1]
+  split_reps <- vapply(groups, function(i) {
+    any(apply(intcovar[i, , drop = FALSE], 2, function(x) length(unique(x)) > 1))
+  }, logical(1))
+  if (any(split_reps)) {
+    warning(sum(split_reps), " group(s) of individuals with identical ",
+            "genotypes (replicates of a strain) differ in `intcovar`. The ",
+            "model has no genotype-by-covariate random effect, so polygenic ",
+            "interaction inflates the interaction test; use perm_blocks by ",
+            "strain in scan1comp_perm(), or scan comp_strain_response().",
+            call. = FALSE)
+  }
+  invisible(any(split_reps))
 }
 
 # An interaction test needs interactive covariates that vary.

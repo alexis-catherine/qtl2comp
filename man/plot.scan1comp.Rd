@@ -24,13 +24,14 @@ Nothing; draws a plot.
 Plots \verb{-log10 p} along the genome with \code{\link[qtl2:plot_scan1]{qtl2::plot_scan1()}}.
 }
 \seealso{
-Other scans: 
-\code{\link{est_comp_vc}()},
-\code{\link{plot.comp_coef}()},
-\code{\link{scan1comp}()},
-\code{\link{scan1comp_coef}()},
-\code{\link{scan1comp_lr}()},
-\code{\link{scan1comp_lr_perm}()},
-\code{\link{scan1comp_perm}()}
+Other scans:
+\code{\link[=comp_strain_response]{comp_strain_response()}},
+\code{\link[=est_comp_vc]{est_comp_vc()}},
+\code{\link[=plot.comp_coef]{plot.comp_coef()}},
+\code{\link[=scan1comp]{scan1comp()}},
+\code{\link[=scan1comp_coef]{scan1comp_coef()}},
+\code{\link[=scan1comp_lr]{scan1comp_lr()}},
+\code{\link[=scan1comp_lr_perm]{scan1comp_lr_perm()}},
+\code{\link[=scan1comp_perm]{scan1comp_perm()}}
 }
 \concept{scans}

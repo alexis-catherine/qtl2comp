@@ -121,3 +121,46 @@ test_that("bad interaction inputs give clear errors", {
   expect_error(scan1comp(sim$genoprobs, sim$pheno, sim$kinship,
                          intcovar = matrix(0:1, 30)), "row names")
 })
+
+test_that("comp_strain_response is the Aitchison difference of strain means", {
+  ids <- paste0("m", 1:12)
+  p <- withr::with_seed(1, matrix(stats::runif(36, 0.1, 1), 12, 3,
+                                  dimnames = list(ids, c("a", "b", "c"))))
+  p <- p / rowSums(p)
+  strain <- setNames(rep(c("s1", "s2", "s3"), each = 4), ids)
+  diet <- setNames(rep(c("chow", "chow", "hfd", "hfd"), 3), ids)
+  r <- comp_strain_response(p, strain, diet)
+  expect_equal(rownames(r), c("s1", "s2", "s3"))
+  expect_equal(unname(rowSums(r)), rep(1, 3))
+  ilr <- function(x) unclass(compcore::comp_ilr(x))
+  z <- ilr(p)
+  want <- colMeans(z[c("m3", "m4"), ]) - colMeans(z[c("m1", "m2"), ])
+  expect_equal(unname(ilr(r)["s1", ]), unname(want), tolerance = 1e-10)
+  expect_equal(unname(attr(r, "n")["s2", ]), c(2, 2))
+  diet["m1"] <- diet["m2"] <- "hfd"
+  expect_message(r2 <- comp_strain_response(p, strain, diet), "only one")
+  expect_equal(rownames(r2), c("s2", "s3"))
+  expect_error(comp_strain_response(p, strain, setNames(rep(1:3, 4), ids)),
+               "exactly two")
+})
+
+test_that("splitting strain replicates over intcovar gives a warning", {
+  sim <- sim_small(n = 20)
+  ids <- rownames(sim$pheno)
+  rep_ids <- paste0(rep(ids, 2), rep(c("_a", "_b"), each = 20))
+  probs <- lapply(sim$genoprobs, function(p) {
+    q <- p[rep(ids, 2), , , drop = FALSE]
+    dimnames(q)[[1]] <- rep_ids
+    q
+  })
+  attributes(probs) <- attributes(sim$genoprobs)
+  pheno <- withr::with_seed(3, compcore::closure(
+    matrix(stats::runif(40 * 4, 0.1, 1), 40, 4,
+           dimnames = list(rep_ids, colnames(sim$pheno)))))
+  K <- qtl2::calc_kinship(probs)
+  grp <- matrix(rep(0:1, each = 20), dimnames = list(rep_ids, "diet"))
+  expect_warning(scan1comp(probs, pheno, K, intcovar = grp,
+                           test = "interaction"), "identical genotypes")
+  expect_no_warning(scan1comp(sim$genoprobs, sim$pheno, sim$kinship,
+                              intcovar = group_covar(ids)))
+})

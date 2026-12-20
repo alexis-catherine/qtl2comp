@@ -1,5 +1,16 @@
 # qtl2comp 0.0.0.9000
 
+* `scan1comp()` and `scan1comp_perm()` take `intcovar`, covariates that
+  interact with the QTL, such as diet. `test = "full"` tests the QTL and
+  its interaction together, as in `qtl2::scan1()`; `test = "interaction"`
+  tests only the QTL-by-covariate terms against an additive QTL. The model
+  has no genotype-by-covariate random effect, so polygenic interaction
+  inflates the interaction test; the scan warns when replicates of a
+  strain are split over the covariate. New `comp_strain_response()` gives
+  each strain's response to a treatment as one composition (the Aitchison
+  difference of its mean compositions), which `scan1comp()` can map with
+  that polygenic interaction in the kinship term.
+
 * New `scan1comp_lr()` scans log-ratios one at a time, alongside the joint
   test of `scan1comp()`: each part against the rest (the default), each
   ilr coordinate of a basis such as a balance basis, or log-ratios chosen

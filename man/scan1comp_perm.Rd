@@ -111,6 +111,7 @@ summary(perm, alpha = 0.2)
 }
 \seealso{
 Other scans:
+\code{\link[=comp_strain_response]{comp_strain_response()}},
 \code{\link[=est_comp_vc]{est_comp_vc()}},
 \code{\link[=plot.comp_coef]{plot.comp_coef()}},
 \code{\link[=plot.scan1comp]{plot.scan1comp()}},

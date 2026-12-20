@@ -70,13 +70,14 @@ top <- rownames(out)[which.max(out)]
 scan1comp_coef(sim$genoprobs, sim$pheno, sim$kinship, marker = top)
 }
 \seealso{
-Other scans: 
-\code{\link{est_comp_vc}()},
-\code{\link{plot.comp_coef}()},
-\code{\link{plot.scan1comp}()},
-\code{\link{scan1comp}()},
-\code{\link{scan1comp_lr}()},
-\code{\link{scan1comp_lr_perm}()},
-\code{\link{scan1comp_perm}()}
+Other scans:
+\code{\link[=comp_strain_response]{comp_strain_response()}},
+\code{\link[=est_comp_vc]{est_comp_vc()}},
+\code{\link[=plot.comp_coef]{plot.comp_coef()}},
+\code{\link[=plot.scan1comp]{plot.scan1comp()}},
+\code{\link[=scan1comp]{scan1comp()}},
+\code{\link[=scan1comp_lr]{scan1comp_lr()}},
+\code{\link[=scan1comp_lr_perm]{scan1comp_lr_perm()}},
+\code{\link[=scan1comp_perm]{scan1comp_perm()}}
 }
 \concept{scans}

@@ -22,6 +22,7 @@ reference:
       - scan1comp_lr
       - scan1comp_lr_perm
       - scan1comp_coef
+      - comp_strain_response
       - est_comp_vc
   - title: Plots
     contents:

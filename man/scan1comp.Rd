@@ -91,6 +91,19 @@ individuals, so the test assumes the same residual covariance in every
 group. When a group, such as a high-fat diet, inflates the variance of
 the composition, check the result with separate scans in each group.
 
+The model also has no genotype-by-covariate random effect, so
+polygenic interaction (strains, or genetically similar individuals,
+responding differently to the covariate across the genome) inflates the
+interaction test. This is severe when replicates of inbred strains are
+spread over both levels of the covariate, and the scan warns then: in
+BXD mice on two diets the median interaction statistic was five times
+its null expectation. There, either set thresholds with
+\code{\link[=scan1comp_perm]{scan1comp_perm()}} and \code{perm_blocks} by strain, which keeps that
+structure, or scan each strain's response from
+\code{\link[=comp_strain_response]{comp_strain_response()}}. In outbred samples, check the calibration of
+the interaction scan (for example, the median statistic) before reading
+its p-values.
+
 On the X chromosome, give \code{Xcovar} from \code{\link[qtl2:get_x_covar]{qtl2::get_x_covar()}}; its
 columns are added to the covariates for X only, and the null model is
 refitted with them, as in \code{\link[qtl2:scan1]{qtl2::scan1()}}. Use genotype probabilities
@@ -116,6 +129,7 @@ algorithms for genome-wide association studies. Nature Methods
 }
 \seealso{
 Other scans:
+\code{\link[=comp_strain_response]{comp_strain_response()}},
 \code{\link[=est_comp_vc]{est_comp_vc()}},
 \code{\link[=plot.comp_coef]{plot.comp_coef()}},
 \code{\link[=plot.scan1comp]{plot.scan1comp()}},
