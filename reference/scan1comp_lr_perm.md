@@ -24,7 +24,8 @@ scan1comp_lr_perm(
   perm_blocks = NULL,
   seed = NULL,
   max_iter = 2000,
-  tol = 1e-08
+  tol = 1e-08,
+  cores = 1
 )
 ```
 
@@ -102,6 +103,12 @@ scan1comp_lr_perm(
   Maximum EM iterations, and the relative change in log-likelihood that
   counts as converged.
 
+- cores:
+
+  Number of cores to run chromosomes on; 0 means all. Uses forked
+  processes on Linux and macOS and a socket cluster on Windows. Results
+  do not depend on it.
+
 ## Value
 
 A matrix of class `scan1perm` with `n_perm` rows and one column per
@@ -131,7 +138,8 @@ Other scans:
 [`scan1comp()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp.md),
 [`scan1comp_coef()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_coef.md),
 [`scan1comp_lr()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_lr.md),
-[`scan1comp_perm()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_perm.md)
+[`scan1comp_perm()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_perm.md),
+[`summary.comp_vc()`](https://alexisgarretson.com/qtl2comp/reference/summary.comp_vc.md)
 
 ## Examples
 

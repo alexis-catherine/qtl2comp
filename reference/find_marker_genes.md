@@ -29,7 +29,8 @@ find_marker_genes(
 
 - n_top:
 
-  Number of marker genes to keep per cell type.
+  Number of marker genes to keep per cell type; `Inf` keeps every gene
+  that passes `min_expr` and `min_lfc`.
 
 - min_expr:
 
@@ -49,6 +50,16 @@ find_marker_genes(
 
 A named list with one character vector of genes per cell type, most
 specific first.
+
+## Details
+
+The top 100 genes per type are a convenient screen, but a deconvolution
+method does not read only those: BayesPrism, for example, can use every
+gene in its reference, so a gene outside the top 100 with a strong eQTL
+can still move an estimated proportion. For a wider screen, use
+`n_top = Inf`, which keeps every gene that passes `min_expr` and
+`min_lfc`, and raise `min_lfc` (to 2, say) to set the minimum
+specificity a gene needs to count.
 
 ## See also
 

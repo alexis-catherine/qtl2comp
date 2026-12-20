@@ -4,8 +4,11 @@ Genome-wide significance thresholds for
 [`scan1comp()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp.md)
 by permuting the rows of the genotype probabilities against the
 phenotypes and recording the largest `-log10 p` across the genome in
-each permutation. The null model is fitted once, as in the scan. Use at
-least 1,000 permutations for a 5% threshold.
+each permutation. The null model is fitted once per chromosome, exactly
+as in
+[`scan1comp()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp.md)
+with the same arguments, and reused for every permutation. Use at least
+1,000 permutations for a 5% threshold.
 
 ## Usage
 
@@ -23,7 +26,8 @@ scan1comp_perm(
   perm_blocks = NULL,
   seed = NULL,
   max_iter = 2000,
-  tol = 1e-08
+  tol = 1e-08,
+  cores = 1
 )
 ```
 
@@ -96,6 +100,12 @@ scan1comp_perm(
   Maximum EM iterations, and the relative change in log-likelihood that
   counts as converged.
 
+- cores:
+
+  Number of cores to run permutations on; 0 means all. Uses forked
+  processes on Linux and macOS and a socket cluster on Windows. Results
+  do not depend on it.
+
 ## Value
 
 A matrix with one column and `n_perm` rows of genome-wide maxima, of
@@ -109,9 +119,29 @@ The X chromosome, if present, is included in the genome-wide maximum.
 
 In related samples, such as DO mice from several generations, permuting
 genotypes ignores the kinship structure, so the thresholds are
-approximate. With replicate mice of inbred strains, give `perm_blocks`
-so that whole strains are permuted, which keeps the replicates of a
-strain together.
+approximate, as for qtl2's own permutations in such samples. With
+replicate mice of inbred strains, give `perm_blocks` so that whole
+strains are permuted, which keeps the replicates of a strain together.
+
+## Chunks and restarts
+
+The permutations are drawn from `seed` before any is scanned, so a run
+gives the same result on any number of `cores`. To split a long run into
+chunks that can run as separate jobs, or be restarted, give each chunk
+its own seed and combine the chunks with
+[`rbind()`](https://rdrr.io/r/base/cbind.html), which uses qtl2's method
+for `scan1perm` objects:
+
+    chunks <- lapply(1:40, function(k) {
+      scan1comp_perm(probs, pheno, kinship, n_perm = 25, seed = 35000 + k)
+    })
+    perm <- do.call(rbind, chunks)
+    summary(perm)
+
+Saving each chunk to a file as it finishes (for example with
+[`saveRDS()`](https://rdrr.io/r/base/readRDS.html)) lets a restart skip
+the chunks already done. Each chunk refits the null model, which takes a
+small share of the time when the chunk has 25 or more permutations.
 
 ## See also
 
@@ -122,7 +152,8 @@ Other scans:
 [`scan1comp()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp.md),
 [`scan1comp_coef()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_coef.md),
 [`scan1comp_lr()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_lr.md),
-[`scan1comp_lr_perm()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_lr_perm.md)
+[`scan1comp_lr_perm()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_lr_perm.md),
+[`summary.comp_vc()`](https://alexisgarretson.com/qtl2comp/reference/summary.comp_vc.md)
 
 ## Examples
 

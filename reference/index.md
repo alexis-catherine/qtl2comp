@@ -14,6 +14,8 @@
   : Founder allele effects on a composition
 - [`est_comp_vc()`](https://alexisgarretson.com/qtl2comp/reference/est_comp_vc.md)
   : Fit genetic and residual covariance matrices of a composition
+- [`summary(`*`<comp_vc>`*`)`](https://alexisgarretson.com/qtl2comp/reference/summary.comp_vc.md)
+  : Heritability summaries of a composition
 
 ## Plots
 

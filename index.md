@@ -25,6 +25,13 @@ Documentation: <https://alexisgarretson.com/qtl2comp/>
 remotes::install_github("alexis-catherine/qtl2comp")
 ```
 
+Scans and permutations spend most of their time in matrix products, so R
+linked to an optimised BLAS (OpenBLAS on Linux, Accelerate on macOS, or
+MKL) runs them several times faster than R’s reference BLAS.
+
+To run the tests on Debian or Ubuntu, building testthat’s dependency fs
+from source needs the libuv headers: `sudo apt install libuv1-dev`.
+
 ## Example
 
 ``` r

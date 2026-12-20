@@ -63,15 +63,12 @@ est_comp_vc(
 
 An object of class `comp_vc`: a list with `G`, `E` (ilr scale), `B`
 (fixed effects), `loglik` (restricted with REML), `n_iter`, `converged`,
-`reml`, `basis` and `ids`.
+`rel_change` (the relative change in log-likelihood at the last
+iteration, to compare with `tol`), `reml`, `basis`, `ids`, `fitted` (the
+fixed-effect prediction of each individual on the ilr scale) and
+`kinship_scale` (the mean of `diag(2K)`).
 
 ## Details
-
-ML estimates of `G` and `E` are biased downward by the fixed effects,
-which matters with many covariates such as DO generation or batch. REML
-removes that bias, as in
-[`qtl2::est_herit()`](https://rdrr.io/pkg/qtl2/man/est_herit.html), and
-is the default.
 
 Because `G` and `E` are unstructured, the fit is equivariant: under
 another basis the estimates are `Q' G Q` and `Q' E Q`, and the
@@ -86,6 +83,32 @@ twice it is the additive relationship matrix. With two parts,
 `G / (G + E)` is the heritability
 [`qtl2::est_herit()`](https://rdrr.io/pkg/qtl2/man/est_herit.html) gives
 for the single log-ratio.
+
+## REML or ML
+
+ML estimates of `G` and `E` are biased downward by the fixed effects,
+because ML does not count the degrees of freedom the covariates use. The
+bias grows with the number of covariates relative to the number of
+individuals, as with DO generation or batch. REML removes it, as in
+[`qtl2::est_herit()`](https://rdrr.io/pkg/qtl2/man/est_herit.html), and
+is the default. The two can differ noticeably for heritability: in about
+185 DO mice with several covariates, total compositional heritability
+was 0.18 by ML and 0.22 by REML for the same data. When comparing with
+ML estimates from other software, or when the analysis plan fixes one,
+set `reml` to match, and consider reporting both.
+
+## Heritability summaries
+
+`G` is per unit of `2K`, so the genetic covariance among the individuals
+measured is `G` times the mean of `diag(2K)`: about `G` in outbred mice
+such as the DO, and `2G` in inbred strains such as the CC or BXD, where
+`diag(K)` is 1.
+[summary()](https://alexisgarretson.com/qtl2comp/reference/summary.comp_vc.md)
+applies that scaling by default and returns total compositional
+heritability, its range over log-contrasts, the leading genetic
+direction, and pairwise log-ratio heritabilities and genetic
+correlations, from
+[`compcore::comp_vc_summary()`](https://alexisgarretson.com/compcore/reference/comp_vc_summary.html).
 
 ## References
 
@@ -103,7 +126,8 @@ Other scans:
 [`scan1comp_coef()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_coef.md),
 [`scan1comp_lr()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_lr.md),
 [`scan1comp_lr_perm()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_lr_perm.md),
-[`scan1comp_perm()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_perm.md)
+[`scan1comp_perm()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_perm.md),
+[`summary.comp_vc()`](https://alexisgarretson.com/qtl2comp/reference/summary.comp_vc.md)
 
 ## Examples
 
@@ -112,7 +136,7 @@ sim <- sim_comp_cross(n = 80, n_chr = 1, seed = 1)
 vc <- est_comp_vc(sim$pheno, sim$kinship[["1"]])
 vc
 #> Genetic and residual covariance of 4 parts, 80 individuals; REML log-likelihood -342.51 after 351 EM iterations 
-#> Heritability of pairwise log-ratios:
+#> Heritability of pairwise log-ratios, G / (G + E) as in qtl2::est_herit() (summary() rescales G to the sample):
 #>      CM/Fib     CM/Endo    Fib/Endo   CM/Immune  Fib/Immune Endo/Immune 
 #>       0.212       0.087       0.039       0.460       0.175       0.366 
 # heritability of every pairwise log-ratio

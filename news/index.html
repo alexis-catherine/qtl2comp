@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">qtl2comp</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,6 +45,19 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.0.0.9001" id="qtl2comp-0009001">qtl2comp 0.0.0.9001<a class="anchor" aria-label="anchor" href="#qtl2comp-0009001"></a></h2>
+<p>Changes from the feedback on the composition QTL rerun (18-19 Dec 2026):</p>
+<ul><li>Scans and permutations are several times faster (about 4 times per permutation in DO-sized tests with OpenBLAS). Genotypes are rotated by the kinship eigenvectors once per chromosome for all transformed traits, instead of once per trait, and the test at every marker is solved for all markers together instead of with one <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr()</a></code> per marker. Results agree with the previous version to about 1e-14; markers near qr()’s rank cut-offs are still computed with <code><a href="https://rdrr.io/r/base/qr.html" class="external-link">qr()</a></code>.</li>
+<li>
+<code><a href="../reference/scan1comp.html">scan1comp()</a></code>, <code><a href="../reference/scan1comp_perm.html">scan1comp_perm()</a></code>, <code><a href="../reference/scan1comp_lr.html">scan1comp_lr()</a></code> and <code><a href="../reference/scan1comp_lr_perm.html">scan1comp_lr_perm()</a></code> gain <code>cores</code>, to run chromosomes (scans) or permutations in parallel. Permutations are now drawn before any is scanned, so results do not depend on <code>cores</code> and are unchanged for a given <code>seed</code>.</li>
+<li>
+<code><a href="../reference/scan1comp_perm.html">scan1comp_perm()</a></code> documents how to run permutations in chunks with their own seeds and combine them with <code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind()</a></code>.</li>
+<li>Scan results carry a <code>converged</code> attribute (by chromosome; by chromosome and log-ratio for <code><a href="../reference/scan1comp_lr.html">scan1comp_lr()</a></code>), null fits record <code>rel_change</code>, the relative change in log-likelihood at the last iteration, and the non-convergence warning reports it.</li>
+<li>New <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> method for <code><a href="../reference/est_comp_vc.html">est_comp_vc()</a></code> fits: total compositional heritability, its range, <code>gmax</code>, and pairwise log-ratio heritabilities and genetic correlations, from <code><a href="https://alexisgarretson.com/compcore/reference/comp_vc_summary.html" class="external-link">compcore::comp_vc_summary()</a></code>. By default <code>G</code> is first rescaled by the mean of <code>diag(2K)</code>, so heritabilities are shares of the variance in the sample; <code>sample_scale = FALSE</code> keeps the per-<code>2K</code> scale of <code><a href="https://rdrr.io/pkg/qtl2/man/est_herit.html" class="external-link">qtl2::est_herit()</a></code>. <code><a href="../reference/est_comp_vc.html">est_comp_vc()</a></code> results gain <code>fitted</code> and <code>kinship_scale</code>.</li>
+<li>Documentation: REML or ML for scans and heritability, the per-chromosome refit of the null model under LOCO kinship, scanning or dropping the X chromosome, <code>find_marker_genes(n_top = Inf)</code> for a wider marker screen, an optimised BLAS, and libuv for the tests on Debian and Ubuntu.</li>
+<li>Needs compcore 0.0.0.9002.</li>
+</ul></div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.0.0.9000" id="qtl2comp-0009000">qtl2comp 0.0.0.9000<a class="anchor" aria-label="anchor" href="#qtl2comp-0009000"></a></h2>
 <ul><li><p>New <code><a href="../reference/scan1comp_lr.html">scan1comp_lr()</a></code> scans log-ratios one at a time, alongside the joint test of <code><a href="../reference/scan1comp.html">scan1comp()</a></code>: each part against the rest (the default), each ilr coordinate of a basis such as a balance basis, or log-ratios chosen in advance such as <code>"periphery/center+corner"</code>. Each has its own null variance components and <code>alleles - 1</code> degrees of freedom, so a locus that moves a single log-ratio is no longer diluted over all <code>D - 1</code> coordinates. <code><a href="../reference/scan1comp_lr_perm.html">scan1comp_lr_perm()</a></code> gives permutation thresholds per log-ratio and for the maximum over all of them.</p></li>
 <li>
@@ -64,7 +77,8 @@
 <li><p><code><a href="../reference/sim_comp_cross.html">sim_comp_cross()</a></code> switches founder about every 5 markers rather than 30, so its polygenic term no longer shows up as peaks under LOCO kinship, and its default QTL is larger (effect 1 rather than 0.6). Its polygenic part is drawn with <code>2K</code>, so <code>h2</code> is on the scale <code><a href="../reference/est_comp_vc.html">est_comp_vc()</a></code> reports.</p></li>
 <li><p>First version: <code><a href="../reference/est_comp_vc.html">est_comp_vc()</a></code>, <code><a href="../reference/scan1comp.html">scan1comp()</a></code>, <code><a href="../reference/scan1comp_perm.html">scan1comp_perm()</a></code>, <code><a href="../reference/scan1comp_coef.html">scan1comp_coef()</a></code> and <code><a href="../reference/sim_comp_cross.html">sim_comp_cross()</a></code>, ported from the multivariate LMM of the CC DO cell-type composition project (35_mvlmm_ilr.R), with compcore transforms and multiplicative zero replacement.</p></li>
 </ul></div>
-  </main></div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

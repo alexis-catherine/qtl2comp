@@ -50,6 +50,29 @@ markers
 #> [1] "Myh11" "Acta2"
 ```
 
+Here two markers per type keep the example small; the default is 100. A
+deconvolution method may use far more genes than that (BayesPrism can
+use the whole reference), and a gene outside the top 100 with a strong
+eQTL can still move an estimated proportion. For a wider screen, keep
+every gene above a minimum specificity with `n_top = Inf` and a higher
+`min_lfc`:
+
+``` r
+
+find_marker_genes(signature, n_top = Inf, min_lfc = 2)
+#> $CM
+#> [1] "Myh6"  "Tnnt2"
+#> 
+#> $Fib
+#> [1] "Dcn"    "Col1a1"
+#> 
+#> $Endo
+#> [1] "Cdh5"   "Pecam1"
+#> 
+#> $Mural
+#> [1] "Myh11" "Acta2"
+```
+
 ## Expression QTL of the markers
 
 Scan the expression of the marker genes with qtl2 and keep the peaks

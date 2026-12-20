@@ -20,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">qtl2comp</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -115,6 +115,25 @@ type can get fewer than <code>n_top</code> genes.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $Mural</span></span>
 <span><span class="co">#&gt; [1] "Myh11" "Acta2"</span></span></code></pre></div>
+<p>Here two markers per type keep the example small; the default is 100.
+A deconvolution method may use far more genes than that (BayesPrism can
+use the whole reference), and a gene outside the top 100 with a strong
+eQTL can still move an estimated proportion. For a wider screen, keep
+every gene above a minimum specificity with <code>n_top = Inf</code> and
+a higher <code>min_lfc</code>:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/find_marker_genes.html">find_marker_genes</a></span><span class="op">(</span><span class="va">signature</span>, n_top <span class="op">=</span> <span class="cn">Inf</span>, min_lfc <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="co">#&gt; $CM</span></span>
+<span><span class="co">#&gt; [1] "Myh6"  "Tnnt2"</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $Fib</span></span>
+<span><span class="co">#&gt; [1] "Dcn"    "Col1a1"</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $Endo</span></span>
+<span><span class="co">#&gt; [1] "Cdh5"   "Pecam1"</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $Mural</span></span>
+<span><span class="co">#&gt; [1] "Myh11" "Acta2"</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="expression-qtl-of-the-markers">Expression QTL of the markers<a class="anchor" aria-label="anchor" href="#expression-qtl-of-the-markers"></a>
@@ -122,13 +141,13 @@ type can get fewer than <code>n_top</code> genes.</p>
 <p>Scan the expression of the marker genes with qtl2 and keep the peaks
 above a LOD threshold suited to the population. The CC DO project used 8
 in DO and CC and 6 in BXD.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">genes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">markers</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">eqtl_scan</span> <span class="op">&lt;-</span> <span class="fu">qtl2</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/qtl2/man/scan1.html" class="external-link">scan1</a></span><span class="op">(</span><span class="va">genoprobs</span>, <span class="va">expr</span><span class="op">[</span>, <span class="va">genes</span><span class="op">]</span>, <span class="va">kinship</span><span class="op">)</span></span>
 <span><span class="va">eqtl</span> <span class="op">&lt;-</span> <span class="fu">qtl2</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/qtl2/man/find_peaks.html" class="external-link">find_peaks</a></span><span class="op">(</span><span class="va">eqtl_scan</span>, <span class="va">map</span>, threshold <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">eqtl</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">eqtl</span><span class="op">)</span> <span class="op">==</span> <span class="st">"lodcolumn"</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="st">"gene"</span></span></code></pre></div>
 <p>Here are made-up peaks with the same columns.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">eqtl</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>gene <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Acta2"</span>, <span class="st">"Myh6"</span>, <span class="st">"Pecam1"</span><span class="op">)</span>,</span>
 <span>                   chr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2"</span>, <span class="st">"14"</span>, <span class="st">"11"</span><span class="op">)</span>,</span>
 <span>                   pos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">113.6</span>, <span class="fl">55.1</span>, <span class="fl">105.8</span><span class="op">)</span>,</span>
@@ -149,7 +168,7 @@ true LOD scores from <code><a href="https://rdrr.io/pkg/qtl2/man/scan1.html" cla
 are on different scales. An eQTL within <code>window</code> of a peak
 flags it. Flags are cis when the gene lies near its own eQTL, and trans
 otherwise.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">peaks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>chr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2"</span>, <span class="st">"11"</span>, <span class="st">"7"</span><span class="op">)</span>, pos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">114.0</span>, <span class="fl">70.2</span>, <span class="fl">30.5</span><span class="op">)</span>,</span>
 <span>                    lod <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">7.2</span>, <span class="fl">6.1</span>, <span class="fl">5.8</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/screen_marker_eqtl.html">screen_marker_eqtl</a></span><span class="op">(</span><span class="va">peaks</span>, <span class="va">eqtl</span>, <span class="va">markers</span>, <span class="va">gene_pos</span><span class="op">)</span></span>

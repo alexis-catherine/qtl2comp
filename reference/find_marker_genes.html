@@ -19,7 +19,7 @@ genes, are never markers, so a type can get fewer than n_top genes."></head><bod
 
     <a class="navbar-brand me-2" href="../index.html">qtl2comp</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -88,7 +88,8 @@ as columns (named), on a normalised scale such as counts per 10,000.</p></dd>
 
 
 <dt id="arg-n-top">n_top<a class="anchor" aria-label="anchor" href="#arg-n-top"></a></dt>
-<dd><p>Number of marker genes to keep per cell type.</p></dd>
+<dd><p>Number of marker genes to keep per cell type; <code>Inf</code> keeps
+every gene that passes <code>min_expr</code> and <code>min_lfc</code>.</p></dd>
 
 
 <dt id="arg-min-expr">min_expr<a class="anchor" aria-label="anchor" href="#arg-min-expr"></a></dt>
@@ -109,6 +110,16 @@ in the type as elsewhere.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A named list with one character vector of genes per cell type,
 most specific first.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The top 100 genes per type are a convenient screen, but a deconvolution
+method does not read only those: BayesPrism, for example, can use every
+gene in its reference, so a gene outside the top 100 with a strong eQTL
+can still move an estimated proportion. For a wider screen, use
+<code>n_top = Inf</code>, which keeps every gene that passes <code>min_expr</code> and
+<code>min_lfc</code>, and raise <code>min_lfc</code> (to 2, say) to set the minimum
+specificity a gene needs to count.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

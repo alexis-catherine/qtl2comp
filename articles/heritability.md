@@ -32,7 +32,7 @@ K <- qtl2::calc_kinship(sim$genoprobs)
 vc <- est_comp_vc(sim$pheno, K)
 vc
 #> Genetic and residual covariance of 4 parts, 400 individuals; REML log-likelihood -1623.89 after 21 EM iterations 
-#> Heritability of pairwise log-ratios:
+#> Heritability of pairwise log-ratios, G / (G + E) as in qtl2::est_herit() (summary() rescales G to the sample):
 #>      CM/Fib     CM/Endo    Fib/Endo   CM/Immune  Fib/Immune Endo/Immune 
 #>       0.445       0.301       0.394       0.371       0.425       0.334
 ```
@@ -57,6 +57,53 @@ mean(diag(2 * K))
 ```
 
 and the genetic variance of a typical mouse is that multiple of `G`.
+
+## Summaries in one call
+
+[`summary()`](https://rdrr.io/r/base/summary.html) gives the usual
+basis-free summaries at once: total compositional heritability
+`h2_trace`, `tr(G) / tr(G + E)`; its range over all log-contrasts
+(`h2_min`, `h2_max`); the leading genetic direction `gmax` as clr
+loadings with its share of `tr(G)`; and the heritability of every
+pairwise log-ratio with the genetic correlations among them. It calls
+[`compcore::comp_vc_summary()`](https://alexisgarretson.com/compcore/reference/comp_vc_summary.html).
+
+``` r
+
+s <- summary(vc)
+round(s[c("h2_trace", "h2_min", "h2_max", "gmax_share")], 3)
+#>   h2_trace     h2_min     h2_max gmax_share 
+#>      0.405      0.315      0.505      0.418
+round(s[grep("^h2_logratio", names(s))], 3)
+#>      h2_logratio[CM/Fib]     h2_logratio[CM/Endo]   h2_logratio[CM/Immune] 
+#>                    0.474                    0.327                    0.398 
+#>    h2_logratio[Fib/Endo]  h2_logratio[Fib/Immune] h2_logratio[Endo/Immune] 
+#>                    0.422                    0.453                    0.361
+```
+
+By default [`summary()`](https://rdrr.io/r/base/summary.html) first
+multiplies `G` by the mean of `diag(2K)`, so that heritabilities are
+shares of the variance among the mice measured, which is what most
+studies report. In outbred mice the factor is near 1; in inbred strains
+it is 2, which raises every heritability. With `sample_scale = FALSE` it
+uses `G` as fitted, matching the printout above and
+[`qtl2::est_herit()`](https://rdrr.io/pkg/qtl2/man/est_herit.html); the
+simulated heritability of 0.4 is on that scale. Say which one a table
+reports.
+
+``` r
+
+round(summary(vc, sample_scale = FALSE)["h2_trace"], 3)
+#> h2_trace 
+#>    0.377
+```
+
+The fit is by REML by default. ML estimates of `G` are biased downward
+by the covariates, and the gap can be several hundredths of heritability
+with a few hundred mice and many covariates
+([`?est_comp_vc`](https://alexisgarretson.com/qtl2comp/reference/est_comp_vc.md)).
+When an analysis plan or another program fixes ML, fit with
+`reml = FALSE` and say so.
 
 ## Log-ratios chosen in advance
 

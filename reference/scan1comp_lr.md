@@ -23,7 +23,8 @@ scan1comp_lr(
   basis = NULL,
   reml = TRUE,
   max_iter = 2000,
-  tol = 1e-08
+  tol = 1e-08,
+  cores = 1
 )
 ```
 
@@ -81,6 +82,12 @@ scan1comp_lr(
   Maximum EM iterations, and the relative change in log-likelihood that
   counts as converged.
 
+- cores:
+
+  Number of cores to run chromosomes on; 0 means all. Uses forked
+  processes on Linux and macOS and a socket cluster on Windows. Results
+  do not depend on it.
+
 ## Value
 
 A matrix with one row per marker and one column of `-log10 p` per
@@ -94,8 +101,10 @@ of degrees of freedom by marker and log-ratio), `weights` (the clr
 weights of each log-ratio), `logratios` (the log-ratio values used, one
 column per log-ratio, for follow-up with
 [`qtl2::scan1coef()`](https://rdrr.io/pkg/qtl2/man/scan1coef.html) or
-[`qtl2::est_herit()`](https://rdrr.io/pkg/qtl2/man/est_herit.html)) and
-`vc`, the null fit of each log-ratio on each chromosome.
+[`qtl2::est_herit()`](https://rdrr.io/pkg/qtl2/man/est_herit.html)),
+`vc`, the null fit of each log-ratio on each chromosome, and
+`converged`, a logical matrix (chromosomes by log-ratios) of whether
+each null fit converged.
 
 ## Details
 
@@ -151,7 +160,8 @@ Other scans:
 [`scan1comp()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp.md),
 [`scan1comp_coef()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_coef.md),
 [`scan1comp_lr_perm()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_lr_perm.md),
-[`scan1comp_perm()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_perm.md)
+[`scan1comp_perm()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_perm.md),
+[`summary.comp_vc()`](https://alexisgarretson.com/qtl2comp/reference/summary.comp_vc.md)
 
 ## Examples
 

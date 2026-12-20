@@ -20,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">qtl2comp</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -99,7 +99,7 @@ heritability <code>h2</code>.</p>
 <span><span class="va">vc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/est_comp_vc.html">est_comp_vc</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">pheno</span>, <span class="va">K</span><span class="op">)</span></span>
 <span><span class="va">vc</span></span>
 <span><span class="co">#&gt; Genetic and residual covariance of 4 parts, 400 individuals; REML log-likelihood -1623.89 after 21 EM iterations </span></span>
-<span><span class="co">#&gt; Heritability of pairwise log-ratios:</span></span>
+<span><span class="co">#&gt; Heritability of pairwise log-ratios, G / (G + E) as in qtl2::est_herit() (summary() rescales G to the sample):</span></span>
 <span><span class="co">#&gt;      CM/Fib     CM/Endo    Fib/Endo   CM/Immune  Fib/Immune Endo/Immune </span></span>
 <span><span class="co">#&gt;       0.445       0.301       0.394       0.371       0.425       0.334</span></span></code></pre></div>
 <p>The printout gives the heritability of every pairwise log-ratio,
@@ -119,6 +119,45 @@ coefficient, so 2 in inbred strains; here it averages</p>
 <code>G</code>.</p>
 </div>
 <div class="section level2">
+<h2 id="summaries-in-one-call">Summaries in one call<a class="anchor" aria-label="anchor" href="#summaries-in-one-call"></a>
+</h2>
+<p><code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> gives the usual basis-free summaries at once:
+total compositional heritability <code>h2_trace</code>,
+<code>tr(G) / tr(G + E)</code>; its range over all log-contrasts
+(<code>h2_min</code>, <code>h2_max</code>); the leading genetic
+direction <code>gmax</code> as clr loadings with its share of
+<code>tr(G)</code>; and the heritability of every pairwise log-ratio
+with the genetic correlations among them. It calls
+<code><a href="https://alexisgarretson.com/compcore/reference/comp_vc_summary.html" class="external-link">compcore::comp_vc_summary()</a></code>.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">vc</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">s</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"h2_trace"</span>, <span class="st">"h2_min"</span>, <span class="st">"h2_max"</span>, <span class="st">"gmax_share"</span><span class="op">)</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   h2_trace     h2_min     h2_max gmax_share </span></span>
+<span><span class="co">#&gt;      0.405      0.315      0.505      0.418</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">s</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grep</a></span><span class="op">(</span><span class="st">"^h2_logratio"</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">s</span><span class="op">)</span><span class="op">)</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="co">#&gt;      h2_logratio[CM/Fib]     h2_logratio[CM/Endo]   h2_logratio[CM/Immune] </span></span>
+<span><span class="co">#&gt;                    0.474                    0.327                    0.398 </span></span>
+<span><span class="co">#&gt;    h2_logratio[Fib/Endo]  h2_logratio[Fib/Immune] h2_logratio[Endo/Immune] </span></span>
+<span><span class="co">#&gt;                    0.422                    0.453                    0.361</span></span></code></pre></div>
+<p>By default <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> first multiplies <code>G</code> by
+the mean of <code>diag(2K)</code>, so that heritabilities are shares of
+the variance among the mice measured, which is what most studies report.
+In outbred mice the factor is near 1; in inbred strains it is 2, which
+raises every heritability. With <code>sample_scale = FALSE</code> it
+uses <code>G</code> as fitted, matching the printout above and
+<code><a href="https://rdrr.io/pkg/qtl2/man/est_herit.html" class="external-link">qtl2::est_herit()</a></code>; the simulated heritability of 0.4 is on
+that scale. Say which one a table reports.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">vc</span>, sample_scale <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">[</span><span class="st">"h2_trace"</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="co">#&gt; h2_trace </span></span>
+<span><span class="co">#&gt;    0.377</span></span></code></pre></div>
+<p>The fit is by REML by default. ML estimates of <code>G</code> are
+biased downward by the covariates, and the gap can be several hundredths
+of heritability with a few hundred mice and many covariates
+(<code><a href="../reference/est_comp_vc.html">?est_comp_vc</a></code>). When an analysis plan or another program
+fixes ML, fit with <code>reml = FALSE</code> and say so.</p>
+</div>
+<div class="section level2">
 <h2 id="log-ratios-chosen-in-advance">Log-ratios chosen in advance<a class="anchor" aria-label="anchor" href="#log-ratios-chosen-in-advance"></a>
 </h2>
 <p>Most studies have a few log-ratios with a biological meaning, such as
@@ -126,7 +165,7 @@ one cell type against the rest or against a reference type.
 <code><a href="https://alexisgarretson.com/compcore/reference/parse_logratios.html" class="external-link">parse_logratios()</a></code> writes them as clr weights, and
 <code><a href="https://alexisgarretson.com/compcore/reference/logratio_summaries.html" class="external-link">logratio_summaries()</a></code> gives their heritabilities and genetic
 correlations. A <code>+</code> takes a geometric mean.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">W</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://alexisgarretson.com/compcore/reference/parse_logratios.html" class="external-link">parse_logratios</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CM/Fib+Endo+Immune"</span>, <span class="st">"Fib/Endo"</span>, <span class="st">"Immune/Endo"</span><span class="op">)</span>,</span>
 <span>                     <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">pheno</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://alexisgarretson.com/compcore/reference/logratio_summaries.html" class="external-link">logratio_summaries</a></span><span class="op">(</span><span class="va">vc</span><span class="op">$</span><span class="va">G</span>, <span class="va">vc</span><span class="op">$</span><span class="va">G</span> <span class="op">+</span> <span class="va">vc</span><span class="op">$</span><span class="va">E</span>, <span class="va">vc</span><span class="op">$</span><span class="va">basis</span>, <span class="va">W</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
@@ -157,7 +196,7 @@ correlations within a composition.</p>
 <code>E</code> to the proportions. The default <code>"exact"</code>
 method integrates over the phenotypic distribution by Monte Carlo; the
 ilr-scale mean is the intercept of the null fit.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">props</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://alexisgarretson.com/compcore/reference/comp_to_proportion.html" class="external-link">comp_to_proportion</a></span><span class="op">(</span><span class="va">vc</span><span class="op">$</span><span class="va">B</span><span class="op">[</span><span class="st">"intercept"</span>, <span class="op">]</span>, <span class="va">vc</span><span class="op">$</span><span class="va">G</span>, <span class="va">vc</span><span class="op">$</span><span class="va">E</span>, <span class="va">vc</span><span class="op">$</span><span class="va">basis</span>,</span>
 <span>                            n_mc <span class="op">=</span> <span class="fl">2e4</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">props</span><span class="op">$</span><span class="va">h2</span>, <span class="fl">3</span><span class="op">)</span></span>
@@ -182,7 +221,7 @@ predictions, one row per mouse, so that the Monte Carlo integral
 averages over the covariate values in the data. Take the columns that
 the fit kept, because <code><a href="../reference/est_comp_vc.html">est_comp_vc()</a></code> drops covariates that
 are constant or that duplicate others:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">C</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>intercept <span class="op">=</span> <span class="fl">1</span>, <span class="va">addcovar</span><span class="op">[</span><span class="va">vc</span><span class="op">$</span><span class="va">ids</span>, , drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">C</span> <span class="op">&lt;-</span> <span class="va">C</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">vc</span><span class="op">$</span><span class="va">B</span><span class="op">)</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span></span>
 <span><span class="va">props</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://alexisgarretson.com/compcore/reference/comp_to_proportion.html" class="external-link">comp_to_proportion</a></span><span class="op">(</span><span class="va">C</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="va">vc</span><span class="op">$</span><span class="va">B</span>, <span class="va">vc</span><span class="op">$</span><span class="va">G</span>, <span class="va">vc</span><span class="op">$</span><span class="va">E</span>, <span class="va">vc</span><span class="op">$</span><span class="va">basis</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>

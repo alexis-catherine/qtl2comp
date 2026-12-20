@@ -19,7 +19,7 @@ each chromosome."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">qtl2comp</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -117,14 +117,14 @@ log-likelihood that counts as converged.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>comp_vc</code>: a list with <code>G</code>, <code>E</code> (ilr scale),
 <code>B</code> (fixed effects), <code>loglik</code> (restricted with REML), <code>n_iter</code>,
-<code>converged</code>, <code>reml</code>, <code>basis</code> and <code>ids</code>.</p>
+<code>converged</code>, <code>rel_change</code> (the relative change in log-likelihood at
+the last iteration, to compare with <code>tol</code>), <code>reml</code>, <code>basis</code>, <code>ids</code>,
+<code>fitted</code> (the fixed-effect prediction of each individual on the ilr
+scale) and <code>kinship_scale</code> (the mean of <code>diag(2K)</code>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>ML estimates of <code>G</code> and <code>E</code> are biased downward by the fixed effects,
-which matters with many covariates such as DO generation or batch. REML
-removes that bias, as in <code><a href="https://rdrr.io/pkg/qtl2/man/est_herit.html" class="external-link">qtl2::est_herit()</a></code>, and is the default.</p>
-<p>Because <code>G</code> and <code>E</code> are unstructured, the fit is equivariant: under
+    <p>Because <code>G</code> and <code>E</code> are unstructured, the fit is equivariant: under
 another basis the estimates are <code>Q' G Q</code> and <code>Q' E Q</code>, and the
 log-likelihood is unchanged. Basis-free summaries such as the
 heritability of each pairwise log-ratio follow from
@@ -133,6 +133,31 @@ heritability of each pairwise log-ratio follow from
 kinship is a coancestry, and twice it is the additive relationship
 matrix. With two parts, <code>G / (G + E)</code> is the heritability
 <code><a href="https://rdrr.io/pkg/qtl2/man/est_herit.html" class="external-link">qtl2::est_herit()</a></code> gives for the single log-ratio.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="reml-or-ml">REML or ML<a class="anchor" aria-label="anchor" href="#reml-or-ml"></a></h2>
+    <p>ML estimates of <code>G</code> and <code>E</code> are biased downward by
+the fixed effects, because ML does not count the degrees of freedom the
+covariates use. The bias grows with the number of covariates relative
+to the number of individuals, as with DO generation or batch. REML
+removes it, as in <code><a href="https://rdrr.io/pkg/qtl2/man/est_herit.html" class="external-link">qtl2::est_herit()</a></code>, and is the default. The two
+can differ noticeably for heritability: in about 185 DO mice with
+several covariates, total compositional heritability was 0.18 by ML
+and 0.22 by REML for the same data. When comparing with ML estimates
+from other software, or when the analysis plan fixes one, set <code>reml</code>
+to match, and consider reporting both.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="heritability-summaries">Heritability summaries<a class="anchor" aria-label="anchor" href="#heritability-summaries"></a></h2>
+    <p><code>G</code> is per unit of <code>2K</code>, so the
+genetic covariance among the individuals measured is <code>G</code> times the
+mean of <code>diag(2K)</code>: about <code>G</code> in outbred mice such as the DO, and <code>2G</code>
+in inbred strains such as the CC or BXD, where <code>diag(K)</code> is 1.
+<a href="summary.comp_vc.html">summary()</a> applies that scaling by default and
+returns total compositional heritability, its range over
+log-contrasts, the leading genetic direction, and pairwise log-ratio
+heritabilities and genetic correlations, from
+<code><a href="https://alexisgarretson.com/compcore/reference/comp_vc_summary.html" class="external-link">compcore::comp_vc_summary()</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -149,7 +174,8 @@ of Statistics 35:335-353. <a href="https://doi.org/10.1111/j.1467-9469.2007.0058
 <code><a href="scan1comp_coef.html">scan1comp_coef()</a></code>,
 <code><a href="scan1comp_lr.html">scan1comp_lr()</a></code>,
 <code><a href="scan1comp_lr_perm.html">scan1comp_lr_perm()</a></code>,
-<code><a href="scan1comp_perm.html">scan1comp_perm()</a></code></p></div>
+<code><a href="scan1comp_perm.html">scan1comp_perm()</a></code>,
+<code><a href="summary.comp_vc.html">summary.comp_vc()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -158,7 +184,7 @@ of Statistics 35:335-353. <a href="https://doi.org/10.1111/j.1467-9469.2007.0058
 <span class="r-in"><span><span class="va">vc</span> <span class="op">&lt;-</span> <span class="fu">est_comp_vc</span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">pheno</span>, <span class="va">sim</span><span class="op">$</span><span class="va">kinship</span><span class="op">[[</span><span class="st">"1"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">vc</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Genetic and residual covariance of 4 parts, 80 individuals; REML log-likelihood -342.51 after 351 EM iterations </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Heritability of pairwise log-ratios:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Heritability of pairwise log-ratios, G / (G + E) as in qtl2::est_herit() (summary() rescales G to the sample):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      CM/Fib     CM/Endo    Fib/Endo   CM/Immune  Fib/Immune Endo/Immune </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       0.212       0.087       0.039       0.460       0.175       0.366 </span>
 <span class="r-in"><span><span class="co"># heritability of every pairwise log-ratio</span></span></span>

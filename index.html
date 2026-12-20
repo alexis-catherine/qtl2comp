@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="index.html">qtl2comp</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -74,6 +74,8 @@
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"alexis-catherine/qtl2comp"</span><span class="op">)</span></span></code></pre></div>
+<p>Scans and permutations spend most of their time in matrix products, so R linked to an optimised BLAS (OpenBLAS on Linux, Accelerate on macOS, or MKL) runs them several times faster than R’s reference BLAS.</p>
+<p>To run the tests on Debian or Ubuntu, building testthat’s dependency fs from source needs the libuv headers: <code>sudo apt install libuv1-dev</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="example">Example<a class="anchor" aria-label="anchor" href="#example"></a>

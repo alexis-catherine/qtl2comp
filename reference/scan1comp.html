@@ -17,7 +17,7 @@ held fixed across markers, as in GEMMA (Zhou and Stephens 2014)."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">qtl2comp</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -75,7 +75,8 @@ held fixed across markers, as in GEMMA (Zhou and Stephens 2014).</p>
 <span>  basis <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  reml <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  max_iter <span class="op">=</span> <span class="fl">2000</span>,</span>
-<span>  tol <span class="op">=</span> <span class="fl">1e-08</span></span>
+<span>  tol <span class="op">=</span> <span class="fl">1e-08</span>,</span>
+<span>  cores <span class="op">=</span> <span class="fl">1</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -122,6 +123,12 @@ as row names. An intercept is always included.</p></dd>
 <dd><p>Maximum EM iterations, and the relative change in
 log-likelihood that counts as converged.</p></dd>
 
+
+<dt id="arg-cores">cores<a class="anchor" aria-label="anchor" href="#arg-cores"></a></dt>
+<dd><p>Number of cores to run chromosomes on; 0 means all. Uses
+forked processes on Linux and macOS and a socket cluster on Windows.
+Results do not depend on it.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -130,8 +137,9 @@ class <code>scan1comp</code> and <code>scan1</code>, so that <code><a href="http
 <a href="plot.scan1comp.html">plot()</a> work on it. <code>find_peaks()</code> still calls the
 values <code>lod</code>, and its <code>drop</code> and <code>prob</code> intervals treat them as LOD,
 so read those intervals as rough. Attributes: <code>sample_size</code>, <code>df</code>
-(degrees of freedom by marker), <code>basis</code> and <code>vc</code>, the null fit for each
-chromosome.</p>
+(degrees of freedom by marker), <code>basis</code>, <code>vc</code> (the null fit for each
+chromosome) and <code>converged</code> (a logical vector named by chromosome:
+whether each null fit converged).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -146,12 +154,69 @@ bases give the same values.</p>
 <p>Zeros in <code>pheno</code> are an error; replace them first with
 <code><a href="https://alexisgarretson.com/compcore/reference/comp_replace_zeros.html" class="external-link">compcore::comp_replace_zeros()</a></code>. Multiplicative replacement works row by
 row, so it does not matter which individuals the scan later drops.</p>
-<p>On the X chromosome, give <code>Xcovar</code> from <code><a href="https://rdrr.io/pkg/qtl2/man/get_x_covar.html" class="external-link">qtl2::get_x_covar()</a></code>; its
-columns are added to the covariates for X only, and the null model is
+<p>The X chromosome is scanned whenever <code>genoprobs</code> includes it. To keep
+to the autosomes, as is usual alongside univariate qtl2 scans, drop it
+first, for example <code>genoprobs[, setdiff(names(genoprobs), "X")]</code>. On
+the X chromosome, give <code>Xcovar</code> from <code><a href="https://rdrr.io/pkg/qtl2/man/get_x_covar.html" class="external-link">qtl2::get_x_covar()</a></code>; its columns
+are added to the covariates for X only, and the null model is
 refitted with them, as in <code><a href="https://rdrr.io/pkg/qtl2/man/scan1.html" class="external-link">qtl2::scan1()</a></code>. Use genotype probabilities
 (or allele probabilities from <code><a href="https://rdrr.io/pkg/qtl2/man/genoprob_to_alleleprob.html" class="external-link">qtl2::genoprob_to_alleleprob()</a></code>) as for
 the autosomes; columns that are not identifiable are dropped from the
 test, and the degrees of freedom follow.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="which-null-fit">Which null fit<a class="anchor" aria-label="anchor" href="#which-null-fit"></a></h2>
+    <p>With LOCO kinship, <code>G</code> and <code>E</code> are refitted on
+every chromosome under that chromosome's LOCO matrix, as
+<code><a href="https://rdrr.io/pkg/qtl2/man/scan1.html" class="external-link">qtl2::scan1()</a></code> refits the variance components for each chromosome.
+Some implementations fit <code>G</code> and <code>E</code> once with the
+whole-genome kinship and keep them while scanning each chromosome with
+its LOCO matrix. That shortcut mixes two kinship matrices, and in
+recombinant inbred panels such as the BXD, where one chromosome's
+share of the kinship is large, it raised <code>-log10 p</code> by up to 0.7 at
+a peak. The per-chromosome refit here is the consistent choice, and
+<code><a href="scan1comp_perm.html">scan1comp_perm()</a></code> reuses the same fits, so thresholds and scans
+match. Expect some loci from a fit-once scan to fall just under the
+threshold. LOCO kinship itself matters in inbred panels: with one
+whole-genome kinship, the chromosome carrying a QTL is partly
+explained by the kinship and its peak shrinks.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="reml-or-ml">REML or ML<a class="anchor" aria-label="anchor" href="#reml-or-ml"></a></h2>
+    <p><code>reml = TRUE</code> (the default) fits <code>G</code> and <code>E</code> by
+restricted maximum likelihood, as <code><a href="https://rdrr.io/pkg/qtl2/man/scan1.html" class="external-link">qtl2::scan1()</a></code> and
+<code><a href="https://rdrr.io/pkg/qtl2/man/est_herit.html" class="external-link">qtl2::est_herit()</a></code> do. ML estimates of <code>G</code> and <code>E</code> are biased
+downward by the covariates, and the bias grows with the number of
+covariates relative to the number of individuals. The test at each
+marker is the same likelihood-ratio statistic either way; only the
+<code>G</code> and <code>E</code> it is computed under change. In practice REML gives
+slightly lower <code>-log10 p</code> (about 0.05 on average and 0.15 at a peak in
+58 CC strains), but <code><a href="scan1comp_perm.html">scan1comp_perm()</a></code> thresholds move by about as
+much, so calls rarely change. Use the same <code>reml</code> for scans and
+permutations. For heritability, where the choice changes the estimate
+more, see <code><a href="est_comp_vc.html">est_comp_vc()</a></code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="convergence">Convergence<a class="anchor" aria-label="anchor" href="#convergence"></a></h2>
+    <p>The EM fit of the null model stops when the
+relative change in log-likelihood falls below <code>tol</code>, or after
+<code>max_iter</code> iterations. A fit that stops at <code>max_iter</code> gives a warning
+that reports its last relative change; the scan goes on with the last
+iterate. The <code>converged</code> attribute of the result records the status of
+each chromosome, and <code>attr(x, "vc")[[chr]]$rel_change</code> the last change.
+A change within a few times <code>tol</code> makes no visible difference; if it
+is much larger, raise <code>max_iter</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="speed">Speed<a class="anchor" aria-label="anchor" href="#speed"></a></h2>
+    <p>The null model is fitted once per chromosome (once in
+all with a single kinship matrix). The test at every marker is then a
+few matrix products shared across markers, so scans and permutations
+are dominated by multiplying genotype probabilities by the kinship
+eigenvectors. An optimised BLAS (OpenBLAS, Apple Accelerate or MKL)
+makes that several times faster than R's reference BLAS. <code>cores</code>
+spreads the chromosomes over several processes; set the BLAS to one
+thread when you do (for OpenBLAS, <code>OPENBLAS_NUM_THREADS=1</code>).</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -168,7 +233,8 @@ algorithms for genome-wide association studies. Nature Methods
 <code><a href="scan1comp_coef.html">scan1comp_coef()</a></code>,
 <code><a href="scan1comp_lr.html">scan1comp_lr()</a></code>,
 <code><a href="scan1comp_lr_perm.html">scan1comp_lr_perm()</a></code>,
-<code><a href="scan1comp_perm.html">scan1comp_perm()</a></code></p></div>
+<code><a href="scan1comp_perm.html">scan1comp_perm()</a></code>,
+<code><a href="summary.comp_vc.html">summary.comp_vc()</a></code></p></div>
     </div>
 
     <div class="section level2">

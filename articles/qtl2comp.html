@@ -20,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">qtl2comp</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -125,9 +125,24 @@ matrices of the ilr coordinates once per chromosome, by REML under the
 null model with that chromosome’s LOCO kinship, then tests the founder
 effects on all coordinates jointly at each marker. Results are
 <code>-log10 p</code>, with <code>(alleles - 1)(D - 1)</code> degrees of
-freedom. For the X chromosome, pass
-<code>Xcovar = qtl2::get_x_covar(cross)</code>; those covariates are
-used on X only.</p>
+freedom. The X chromosome is scanned whenever <code>genoprobs</code>
+includes it, so either pass
+<code>Xcovar = qtl2::get_x_covar(cross)</code> (used on X only) or, to
+keep to the autosomes as most univariate scans do, drop X first with
+<code>genoprobs[, setdiff(names(genoprobs), "X")]</code>. A message says
+when X is scanned without <code>Xcovar</code>, but it is easy to miss in
+a long log.</p>
+<p>Two choices change the numbers a little, and are worth stating in a
+methods section. The variance components are fitted by REML
+(<code>reml = TRUE</code>, the default), as in
+<code><a href="https://rdrr.io/pkg/qtl2/man/scan1.html" class="external-link">qtl2::scan1()</a></code>; ML gives slightly higher
+<code>-log10 p</code> and slightly higher permutation thresholds. And
+with LOCO kinship they are refitted on every chromosome, again as in
+<code><a href="https://rdrr.io/pkg/qtl2/man/scan1.html" class="external-link">qtl2::scan1()</a></code>, rather than fitted once with the
+whole-genome kinship as some mvLMM code does; in recombinant inbred
+panels the fit-once shortcut can inflate peaks by several tenths.
+<code><a href="../reference/scan1comp.html">?scan1comp</a></code> has the details. Whichever you choose, use the
+same for the scan and the permutations.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/scan1comp.html">scan1comp</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">genoprobs</span>, <span class="va">sim</span><span class="op">$</span><span class="va">pheno</span>, <span class="va">sim</span><span class="op">$</span><span class="va">kinship</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">out</span>, <span class="va">sim</span><span class="op">$</span><span class="va">map</span><span class="op">)</span></span></code></pre></div>
@@ -177,6 +192,24 @@ pass <code>perm_blocks</code> so that whole strains are permuted.</p>
 <span><span class="fu">qtl2</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/qtl2/man/find_peaks.html" class="external-link">find_peaks</a></span><span class="op">(</span><span class="va">out</span>, <span class="va">sim</span><span class="op">$</span><span class="va">map</span>, threshold <span class="op">=</span> <span class="va">thr</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   lodindex lodcolumn chr pos      lod</span></span>
 <span><span class="co">#&gt; 1        1     pheno   1  23 8.063166</span></span></code></pre></div>
+<p>Large runs are easier in chunks: give each chunk its own seed, save
+it as it finishes, and combine the chunks with <code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind()</a></code>. A
+restart then picks up from the last chunk saved. <code>cores</code> runs
+permutations in parallel, with the same result as on one core.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">chunks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, <span class="kw">function</span><span class="op">(</span><span class="va">k</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="../reference/scan1comp_perm.html">scan1comp_perm</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">genoprobs</span>, <span class="va">sim</span><span class="op">$</span><span class="va">pheno</span>, <span class="va">sim</span><span class="op">$</span><span class="va">kinship</span>, n_perm <span class="op">=</span> <span class="fl">25</span>,</span>
+<span>                 seed <span class="op">=</span> <span class="fl">35000</span> <span class="op">+</span> <span class="va">k</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span>
+<span><span class="va">perm_all</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="va">chunks</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">perm_all</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 50  1</span></span></code></pre></div>
+<p>Most of the time goes into multiplying genotype probabilities by the
+kinship eigenvectors, so an optimised BLAS (OpenBLAS, Apple Accelerate
+or MKL) speeds scans and permutations up several times over R’s
+reference BLAS. With <code>cores</code> above 1, set the BLAS to one
+thread (<code>OPENBLAS_NUM_THREADS=1</code> for OpenBLAS) so the
+processes do not compete.</p>
 </div>
 <div class="section level2">
 <h2 id="single-log-ratios">Single log-ratios<a class="anchor" aria-label="anchor" href="#single-log-ratios"></a>
@@ -188,7 +221,7 @@ those log-ratios one at a time, each with <code>alleles - 1</code>
 degrees of freedom, and <code><a href="../reference/scan1comp_lr_perm.html">scan1comp_lr_perm()</a></code> gives
 thresholds that cover all of them. Report them beside the joint scan;
 <code><a href="../articles/joint-scans.html">vignette("joint-scans")</a></code> shows both.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">by_part</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/scan1comp_lr.html">scan1comp_lr</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">genoprobs</span>, <span class="va">sim</span><span class="op">$</span><span class="va">pheno</span>, <span class="va">sim</span><span class="op">$</span><span class="va">kinship</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">by_part</span>, <span class="fl">2</span>, <span class="va">max</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="co">#&gt;     CM/rest    Fib/rest   Endo/rest Immune/rest </span></span>
@@ -205,7 +238,7 @@ between two parts’ clr effects is the effect on that pairwise log-ratio.
 allele, worth checking before trusting a rare allele’s effect.</p>
 <p>When the proportions come from deconvolution, check each peak for
 marker-gene eQTL; see <code><a href="../articles/marker-screen.html">vignette("marker-screen")</a></code>.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">peak</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.max</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">eff</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/scan1comp_coef.html">scan1comp_coef</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">genoprobs</span>, <span class="va">sim</span><span class="op">$</span><span class="va">pheno</span>, <span class="va">sim</span><span class="op">$</span><span class="va">kinship</span>, marker <span class="op">=</span> <span class="va">peak</span><span class="op">)</span></span>
 <span><span class="va">eff</span></span>
