@@ -18,6 +18,8 @@ scan1comp(
   kinship,
   addcovar = NULL,
   Xcovar = NULL,
+  intcovar = NULL,
+  test = c("full", "interaction"),
   basis = NULL,
   reml = TRUE,
   max_iter = 2000,
@@ -58,6 +60,25 @@ scan1comp(
   Additive covariates for the X chromosome only, from
   [`qtl2::get_x_covar()`](https://rdrr.io/pkg/qtl2/man/get_x_covar.html).
 
+- intcovar:
+
+  Optional numeric matrix, with individual ids as row names, of
+  covariates that interact with the QTL, such as a 0/1 column for diet
+  or sex. Columns not already in `addcovar` (by name) are added to it,
+  so the null model always contains them.
+
+- test:
+
+  With `intcovar`, which test to report. `"full"`, as in
+  [`qtl2::scan1()`](https://rdrr.io/pkg/qtl2/man/scan1.html), tests the
+  QTL and its interaction with `intcovar` together against the null
+  model, with `(alleles - 1) (1 + m) (D - 1)` degrees of freedom for `m`
+  interactive columns. `"interaction"` tests only the QTL-by-covariate
+  terms, against the model with an additive QTL, with
+  `(alleles - 1) m (D - 1)` degrees of freedom: it asks whether the
+  allele effects on the composition differ between, say, diets. Ignored
+  without `intcovar`.
+
 - basis:
 
   ilr basis from
@@ -91,7 +112,8 @@ work on it. `find_peaks()` still calls the values `lod`, and its `drop`
 and `prob` intervals treat them as LOD, so read those intervals as
 rough. Attributes: `sample_size`, `df` (degrees of freedom by marker),
 `basis`, `vc` (the null fit for each chromosome) and `converged` (a
-logical vector named by chromosome: whether each null fit converged).
+logical vector named by chromosome: whether each null fit converged);
+with `intcovar`, also `intcovar` (its column names) and `test`.
 
 ## Details
 
@@ -109,6 +131,28 @@ Zeros in `pheno` are an error; replace them first with
 [`compcore::comp_replace_zeros()`](https://alexisgarretson.com/compcore/reference/comp_replace_zeros.html).
 Multiplicative replacement works row by row, so it does not matter which
 individuals the scan later drops.
+
+With `intcovar`, the scan adds QTL-by-covariate terms (the genotype
+columns times each interactive covariate), as in
+[`qtl2::scan1()`](https://rdrr.io/pkg/qtl2/man/scan1.html). `G` and `E`
+are still fitted once under the null and shared by all individuals, so
+the test assumes the same residual covariance in every group. When a
+group, such as a high-fat diet, changes the variance of the composition,
+check the result with separate scans in each group.
+
+The model also has no genotype-by-covariate random effect, so polygenic
+interaction (strains, or genetically similar individuals, responding
+differently to the covariate across the genome) inflates the interaction
+test. This is severe when replicates of inbred strains are spread over
+both levels of the covariate, and the scan warns then: in BXD mice on
+two diets the median interaction statistic was five times its null
+expectation. There, either set thresholds with
+[`scan1comp_perm()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_perm.md)
+and `perm_blocks` by strain, which keeps that structure, or scan each
+strain's response from
+[`comp_strain_response()`](https://alexisgarretson.com/qtl2comp/reference/comp_strain_response.md).
+In outbred samples, check the calibration of the interaction scan (for
+example, the median statistic) before reading its p-values.
 
 The X chromosome is scanned whenever `genoprobs` includes it. To keep to
 the autosomes, as is usual alongside univariate qtl2 scans, drop it
@@ -191,6 +235,7 @@ algorithms for genome-wide association studies. Nature Methods
 ## See also
 
 Other scans:
+[`comp_strain_response()`](https://alexisgarretson.com/qtl2comp/reference/comp_strain_response.md),
 [`est_comp_vc()`](https://alexisgarretson.com/qtl2comp/reference/est_comp_vc.md),
 [`plot.comp_coef()`](https://alexisgarretson.com/qtl2comp/reference/plot.comp_coef.md),
 [`plot.scan1comp()`](https://alexisgarretson.com/qtl2comp/reference/plot.scan1comp.md),
@@ -209,4 +254,10 @@ qtl2::find_peaks(out, sim$map, threshold = 3)
 #>   lodindex lodcolumn chr pos      lod
 #> 1        1     pheno   1  24 3.724865
 plot(out, sim$map)
+
+
+# A QTL-by-group interaction test
+group <- matrix(rep(0:1, 50), dimnames = list(rownames(sim$pheno), "group"))
+int <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship, intcovar = group,
+                 test = "interaction")
 ```

@@ -72,6 +72,8 @@ permutations for a 5% threshold.</p>
 <span>  <span class="va">kinship</span>,</span>
 <span>  addcovar <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  Xcovar <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  intcovar <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"full"</span>, <span class="st">"interaction"</span><span class="op">)</span>,</span>
 <span>  basis <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  reml <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  n_perm <span class="op">=</span> <span class="fl">1000</span>,</span>
@@ -112,6 +114,24 @@ as row names. An intercept is always included.</p></dd>
 <dt id="arg-xcovar">Xcovar<a class="anchor" aria-label="anchor" href="#arg-xcovar"></a></dt>
 <dd><p>Additive covariates for the X chromosome only, from
 <code><a href="https://rdrr.io/pkg/qtl2/man/get_x_covar.html" class="external-link">qtl2::get_x_covar()</a></code>.</p></dd>
+
+
+<dt id="arg-intcovar">intcovar<a class="anchor" aria-label="anchor" href="#arg-intcovar"></a></dt>
+<dd><p>Optional numeric matrix, with individual ids as row
+names, of covariates that interact with the QTL, such as a 0/1 column
+for diet or sex. Columns not already in <code>addcovar</code> (by name) are added
+to it, so the null model always contains them.</p></dd>
+
+
+<dt id="arg-test">test<a class="anchor" aria-label="anchor" href="#arg-test"></a></dt>
+<dd><p>With <code>intcovar</code>, which test to report. <code>"full"</code>, as in
+<code><a href="https://rdrr.io/pkg/qtl2/man/scan1.html" class="external-link">qtl2::scan1()</a></code>, tests the QTL and its interaction with <code>intcovar</code>
+together against the null model, with
+<code>(alleles - 1) (1 + m) (D - 1)</code> degrees of freedom for <code>m</code> interactive
+columns. <code>"interaction"</code> tests only the QTL-by-covariate terms, against
+the model with an additive QTL, with <code>(alleles - 1) m (D - 1)</code> degrees
+of freedom: it asks whether the allele effects on the composition
+differ between, say, diets. Ignored without <code>intcovar</code>.</p></dd>
 
 
 <dt id="arg-basis">basis<a class="anchor" aria-label="anchor" href="#arg-basis"></a></dt>
@@ -169,6 +189,15 @@ genotypes ignores the kinship structure, so the thresholds are
 approximate, as for qtl2's own permutations in such samples. With
 replicate mice of inbred strains, give <code>perm_blocks</code> so that whole
 strains are permuted, which keeps the replicates of a strain together.</p>
+<p>With <code>intcovar</code>, the covariates stay with the phenotypes and only the
+genotypes move. Give the interactive covariate as <code>perm_strata</code> (for
+example, permute within diet) so that each group keeps its own
+genotypes; with replicate strains on both levels, give <code>perm_blocks</code> by
+strain instead, which also keeps the polygenic strain-by-covariate
+structure that inflates the interaction test (see <code><a href="scan1comp.html">scan1comp()</a></code>). When
+the region already has a strong additive QTL, this null is not exact
+for the interaction test; compare the result with separate scans in
+each group.</p>
     </div>
     <div class="section level2">
     <h2 id="chunks-and-restarts">Chunks and restarts<a class="anchor" aria-label="anchor" href="#chunks-and-restarts"></a></h2>
@@ -191,6 +220,7 @@ chunk has 25 or more permutations.</p>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other scans:
+<code><a href="comp_strain_response.html">comp_strain_response()</a></code>,
 <code><a href="est_comp_vc.html">est_comp_vc()</a></code>,
 <code><a href="plot.comp_coef.html">plot.comp_coef()</a></code>,
 <code><a href="plot.scan1comp.html">plot.scan1comp()</a></code>,

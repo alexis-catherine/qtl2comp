@@ -94,6 +94,8 @@ makes one quickly).
   : Permutation test for scans of single log-ratios
 - [`scan1comp_coef()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_coef.md)
   : Founder allele effects on a composition
+- [`comp_strain_response()`](https://alexisgarretson.com/qtl2comp/reference/comp_strain_response.md)
+  : Per-strain response of a composition to a treatment
 - [`est_comp_vc()`](https://alexisgarretson.com/qtl2comp/reference/est_comp_vc.md)
   : Fit genetic and residual covariance matrices of a composition
 - [`summary(`*`<comp_vc>`*`)`](https://alexisgarretson.com/qtl2comp/reference/summary.comp_vc.md)

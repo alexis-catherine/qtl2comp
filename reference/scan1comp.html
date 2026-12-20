@@ -72,6 +72,8 @@ held fixed across markers, as in GEMMA (Zhou and Stephens 2014).</p>
 <span>  <span class="va">kinship</span>,</span>
 <span>  addcovar <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  Xcovar <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  intcovar <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"full"</span>, <span class="st">"interaction"</span><span class="op">)</span>,</span>
 <span>  basis <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  reml <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  max_iter <span class="op">=</span> <span class="fl">2000</span>,</span>
@@ -110,6 +112,24 @@ as row names. An intercept is always included.</p></dd>
 <code><a href="https://rdrr.io/pkg/qtl2/man/get_x_covar.html" class="external-link">qtl2::get_x_covar()</a></code>.</p></dd>
 
 
+<dt id="arg-intcovar">intcovar<a class="anchor" aria-label="anchor" href="#arg-intcovar"></a></dt>
+<dd><p>Optional numeric matrix, with individual ids as row
+names, of covariates that interact with the QTL, such as a 0/1 column
+for diet or sex. Columns not already in <code>addcovar</code> (by name) are added
+to it, so the null model always contains them.</p></dd>
+
+
+<dt id="arg-test">test<a class="anchor" aria-label="anchor" href="#arg-test"></a></dt>
+<dd><p>With <code>intcovar</code>, which test to report. <code>"full"</code>, as in
+<code><a href="https://rdrr.io/pkg/qtl2/man/scan1.html" class="external-link">qtl2::scan1()</a></code>, tests the QTL and its interaction with <code>intcovar</code>
+together against the null model, with
+<code>(alleles - 1) (1 + m) (D - 1)</code> degrees of freedom for <code>m</code> interactive
+columns. <code>"interaction"</code> tests only the QTL-by-covariate terms, against
+the model with an additive QTL, with <code>(alleles - 1) m (D - 1)</code> degrees
+of freedom: it asks whether the allele effects on the composition
+differ between, say, diets. Ignored without <code>intcovar</code>.</p></dd>
+
+
 <dt id="arg-basis">basis<a class="anchor" aria-label="anchor" href="#arg-basis"></a></dt>
 <dd><p>ilr basis from <code><a href="https://alexisgarretson.com/compcore/reference/comp_ilr_basis.html" class="external-link">compcore::comp_ilr_basis()</a></code> or
 <code><a href="https://alexisgarretson.com/compcore/reference/comp_sbp_basis.html" class="external-link">compcore::comp_sbp_basis()</a></code>. Defaults to the pivot basis.</p></dd>
@@ -139,7 +159,8 @@ values <code>lod</code>, and its <code>drop</code> and <code>prob</code> interva
 so read those intervals as rough. Attributes: <code>sample_size</code>, <code>df</code>
 (degrees of freedom by marker), <code>basis</code>, <code>vc</code> (the null fit for each
 chromosome) and <code>converged</code> (a logical vector named by chromosome:
-whether each null fit converged).</p>
+whether each null fit converged); with <code>intcovar</code>, also <code>intcovar</code>
+(its column names) and <code>test</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -154,6 +175,24 @@ bases give the same values.</p>
 <p>Zeros in <code>pheno</code> are an error; replace them first with
 <code><a href="https://alexisgarretson.com/compcore/reference/comp_replace_zeros.html" class="external-link">compcore::comp_replace_zeros()</a></code>. Multiplicative replacement works row by
 row, so it does not matter which individuals the scan later drops.</p>
+<p>With <code>intcovar</code>, the scan adds QTL-by-covariate terms (the genotype
+columns times each interactive covariate), as in <code><a href="https://rdrr.io/pkg/qtl2/man/scan1.html" class="external-link">qtl2::scan1()</a></code>. <code>G</code>
+and <code>E</code> are still fitted once under the null and shared by all
+individuals, so the test assumes the same residual covariance in every
+group. When a group, such as a high-fat diet, changes the variance of
+the composition, check the result with separate scans in each group.</p>
+<p>The model also has no genotype-by-covariate random effect, so
+polygenic interaction (strains, or genetically similar individuals,
+responding differently to the covariate across the genome) inflates the
+interaction test. This is severe when replicates of inbred strains are
+spread over both levels of the covariate, and the scan warns then: in
+BXD mice on two diets the median interaction statistic was five times
+its null expectation. There, either set thresholds with
+<code><a href="scan1comp_perm.html">scan1comp_perm()</a></code> and <code>perm_blocks</code> by strain, which keeps that
+structure, or scan each strain's response from
+<code><a href="comp_strain_response.html">comp_strain_response()</a></code>. In outbred samples, check the calibration of
+the interaction scan (for example, the median statistic) before reading
+its p-values.</p>
 <p>The X chromosome is scanned whenever <code>genoprobs</code> includes it. To keep
 to the autosomes, as is usual alongside univariate qtl2 scans, drop it
 first, for example <code>genoprobs[, setdiff(names(genoprobs), "X")]</code>. On
@@ -227,6 +266,7 @@ algorithms for genome-wide association studies. Nature Methods
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other scans:
+<code><a href="comp_strain_response.html">comp_strain_response()</a></code>,
 <code><a href="est_comp_vc.html">est_comp_vc()</a></code>,
 <code><a href="plot.comp_coef.html">plot.comp_coef()</a></code>,
 <code><a href="plot.scan1comp.html">plot.scan1comp()</a></code>,
@@ -246,6 +286,11 @@ algorithms for genome-wide association studies. Nature Methods
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1        1     pheno   1  24 3.724865</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">out</span>, <span class="va">sim</span><span class="op">$</span><span class="va">map</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="scan1comp-1.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># A QTL-by-group interaction test</span></span></span>
+<span class="r-in"><span><span class="va">group</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0</span><span class="op">:</span><span class="fl">1</span>, <span class="fl">50</span><span class="op">)</span>, dimnames <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">pheno</span><span class="op">)</span>, <span class="st">"group"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">int</span> <span class="op">&lt;-</span> <span class="fu">scan1comp</span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">genoprobs</span>, <span class="va">sim</span><span class="op">$</span><span class="va">pheno</span>, <span class="va">sim</span><span class="op">$</span><span class="va">kinship</span>, intcovar <span class="op">=</span> <span class="va">group</span>,</span></span>
+<span class="r-in"><span>                 test <span class="op">=</span> <span class="st">"interaction"</span><span class="op">)</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -154,6 +154,7 @@ not instead of it.
 ## See also
 
 Other scans:
+[`comp_strain_response()`](https://alexisgarretson.com/qtl2comp/reference/comp_strain_response.md),
 [`est_comp_vc()`](https://alexisgarretson.com/qtl2comp/reference/est_comp_vc.md),
 [`plot.comp_coef()`](https://alexisgarretson.com/qtl2comp/reference/plot.comp_coef.md),
 [`plot.scan1comp()`](https://alexisgarretson.com/qtl2comp/reference/plot.scan1comp.md),

@@ -120,6 +120,7 @@ of Statistics 35:335-353.
 ## See also
 
 Other scans:
+[`comp_strain_response()`](https://alexisgarretson.com/qtl2comp/reference/comp_strain_response.md),
 [`plot.comp_coef()`](https://alexisgarretson.com/qtl2comp/reference/plot.comp_coef.md),
 [`plot.scan1comp()`](https://alexisgarretson.com/qtl2comp/reference/plot.scan1comp.md),
 [`scan1comp()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp.md),
