@@ -100,14 +100,15 @@ accelerating the convergence of any EM algorithm. Scandinavian Journal
 of Statistics 35:335-353. \doi{10.1111/j.1467-9469.2007.00585.x}
 }
 \seealso{
-Other scans: 
-\code{\link{plot.comp_coef}()},
-\code{\link{plot.scan1comp}()},
-\code{\link{scan1comp}()},
-\code{\link{scan1comp_coef}()},
-\code{\link{scan1comp_lr}()},
-\code{\link{scan1comp_lr_perm}()},
-\code{\link{scan1comp_perm}()},
-\code{\link{summary.comp_vc}()}
+Other scans:
+\code{\link[=comp_strain_response]{comp_strain_response()}},
+\code{\link[=plot.comp_coef]{plot.comp_coef()}},
+\code{\link[=plot.scan1comp]{plot.scan1comp()}},
+\code{\link[=scan1comp]{scan1comp()}},
+\code{\link[=scan1comp_coef]{scan1comp_coef()}},
+\code{\link[=scan1comp_lr]{scan1comp_lr()}},
+\code{\link[=scan1comp_lr_perm]{scan1comp_lr_perm()}},
+\code{\link[=scan1comp_perm]{scan1comp_perm()}},
+\code{\link[=summary.comp_vc]{summary.comp_vc()}}
 }
 \concept{scans}

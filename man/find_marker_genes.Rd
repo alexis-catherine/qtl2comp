@@ -57,7 +57,7 @@ signature <- rbind(Myh6 = c(CM = 50, Fib = 0.1, Endo = 0.2),
 find_marker_genes(signature, n_top = 2)
 }
 \seealso{
-Other marker screen: 
-\code{\link{screen_marker_eqtl}()}
+Other marker screen:
+\code{\link[=screen_marker_eqtl]{screen_marker_eqtl()}}
 }
 \concept{marker screen}

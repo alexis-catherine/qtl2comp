@@ -17,6 +17,16 @@
 #' replicate mice of inbred strains, give `perm_blocks` so that whole
 #' strains are permuted, which keeps the replicates of a strain together.
 #'
+#' With `intcovar`, the covariates stay with the phenotypes and only the
+#' genotypes move. Give the interactive covariate as `perm_strata` (for
+#' example, permute within diet) so that each group keeps its own
+#' genotypes; with replicate strains on both levels, give `perm_blocks` by
+#' strain instead, which also keeps the polygenic strain-by-covariate
+#' structure that inflates the interaction test (see [scan1comp()]). When
+#' the region already has a strong additive QTL, this null is not exact
+#' for the interaction test; compare the result with separate scans in
+#' each group.
+#'
 #' @section Chunks and restarts: The permutations are drawn from `seed`
 #'   before any is scanned, so a run gives the same result on any number of
 #'   `cores`. To split a long run into chunks that can run as separate
@@ -62,16 +72,19 @@
 #'                        n_perm = 20, seed = 1)
 #' summary(perm, alpha = 0.2)
 scan1comp_perm <- function(genoprobs, pheno, kinship, addcovar = NULL,
-                           Xcovar = NULL, basis = NULL, reml = TRUE,
-                           n_perm = 1000, perm_strata = NULL,
+                           Xcovar = NULL, intcovar = NULL,
+                           test = c("full", "interaction"), basis = NULL,
+                           reml = TRUE, n_perm = 1000, perm_strata = NULL,
                            perm_blocks = NULL, seed = NULL,
                            max_iter = 2000, tol = 1e-8, cores = 1) {
   if (!is.null(perm_strata) && !is.null(perm_blocks)) {
     stop("Give `perm_strata` or `perm_blocks`, not both.", call. = FALSE)
   }
+  test <- match.arg(test)
   cores <- check_cores(cores)
   setup <- setup_scan(genoprobs, pheno, kinship, addcovar, basis, reml,
-                      Xcovar, max_iter, tol, cores)
+                      Xcovar, max_iter, tol, cores, intcovar)
+  check_test(test, setup$intcovar)
   ids <- setup$ids
   strata <- check_perm_groups(perm_strata, ids, "perm_strata")
   blocks <- check_perm_groups(perm_blocks, ids, "perm_blocks")
@@ -86,7 +99,8 @@ scan1comp_perm <- function(genoprobs, pheno, kinship, addcovar = NULL,
     best <- 0
     for (chr in setup$chrs) {
       probs <- setup$genoprobs[[chr]][ids[order], , , drop = FALSE]
-      res <- scan_markers(setup$prepared[[chr]], probs)
+      res <- scan_markers(setup$prepared[[chr]], probs, setup$intcovar,
+                          test)
       best <- max(best, res$neglog10p)
     }
     best

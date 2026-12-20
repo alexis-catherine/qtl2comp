@@ -10,6 +10,8 @@ scan1comp_perm(
   kinship,
   addcovar = NULL,
   Xcovar = NULL,
+  intcovar = NULL,
+  test = c("full", "interaction"),
   basis = NULL,
   reml = TRUE,
   n_perm = 1000,
@@ -37,6 +39,20 @@ as row names. An intercept is always included.}
 
 \item{Xcovar}{Additive covariates for the X chromosome only, from
 \code{\link[qtl2:get_x_covar]{qtl2::get_x_covar()}}.}
+
+\item{intcovar}{Optional numeric matrix, with individual ids as row
+names, of covariates that interact with the QTL, such as a 0/1 column
+for diet or sex. Columns not already in \code{addcovar} (by name) are added
+to it, so the null model always contains them.}
+
+\item{test}{With \code{intcovar}, which test to report. \code{"full"}, as in
+\code{\link[qtl2:scan1]{qtl2::scan1()}}, tests the QTL and its interaction with \code{intcovar}
+together against the null model, with
+\code{(alleles - 1) (1 + m) (D - 1)} degrees of freedom for \code{m} interactive
+columns. \code{"interaction"} tests only the QTL-by-covariate terms, against
+the model with an additive QTL, with \verb{(alleles - 1) m (D - 1)} degrees
+of freedom: it asks whether the allele effects on the composition
+differ between, say, diets. Ignored without \code{intcovar}.}
 
 \item{basis}{ilr basis from \code{\link[compcore:comp_ilr_basis]{compcore::comp_ilr_basis()}} or
 \code{\link[compcore:comp_sbp_basis]{compcore::comp_sbp_basis()}}. Defaults to the pivot basis.}
@@ -84,6 +100,16 @@ genotypes ignores the kinship structure, so the thresholds are
 approximate, as for qtl2's own permutations in such samples. With
 replicate mice of inbred strains, give \code{perm_blocks} so that whole
 strains are permuted, which keeps the replicates of a strain together.
+
+With \code{intcovar}, the covariates stay with the phenotypes and only the
+genotypes move. Give the interactive covariate as \code{perm_strata} (for
+example, permute within diet) so that each group keeps its own
+genotypes; with replicate strains on both levels, give \code{perm_blocks} by
+strain instead, which also keeps the polygenic strain-by-covariate
+structure that inflates the interaction test (see \code{\link[=scan1comp]{scan1comp()}}). When
+the region already has a strong additive QTL, this null is not exact
+for the interaction test; compare the result with separate scans in
+each group.
 }
 \section{Chunks and restarts}{
  The permutations are drawn from \code{seed}
@@ -113,14 +139,15 @@ perm <- scan1comp_perm(sim$genoprobs, sim$pheno, sim$kinship,
 summary(perm, alpha = 0.2)
 }
 \seealso{
-Other scans: 
-\code{\link{est_comp_vc}()},
-\code{\link{plot.comp_coef}()},
-\code{\link{plot.scan1comp}()},
-\code{\link{scan1comp}()},
-\code{\link{scan1comp_coef}()},
-\code{\link{scan1comp_lr}()},
-\code{\link{scan1comp_lr_perm}()},
-\code{\link{summary.comp_vc}()}
+Other scans:
+\code{\link[=comp_strain_response]{comp_strain_response()}},
+\code{\link[=est_comp_vc]{est_comp_vc()}},
+\code{\link[=plot.comp_coef]{plot.comp_coef()}},
+\code{\link[=plot.scan1comp]{plot.scan1comp()}},
+\code{\link[=scan1comp]{scan1comp()}},
+\code{\link[=scan1comp_coef]{scan1comp_coef()}},
+\code{\link[=scan1comp_lr]{scan1comp_lr()}},
+\code{\link[=scan1comp_lr_perm]{scan1comp_lr_perm()}},
+\code{\link[=summary.comp_vc]{summary.comp_vc()}}
 }
 \concept{scans}

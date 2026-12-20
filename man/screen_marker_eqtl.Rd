@@ -69,7 +69,7 @@ markers <- list(CM = "Myh6", Mural = "Acta2", Endo = "Pecam1")
 screen_marker_eqtl(peaks, eqtl, markers, gene_pos)
 }
 \seealso{
-Other marker screen: 
-\code{\link{find_marker_genes}()}
+Other marker screen:
+\code{\link[=find_marker_genes]{find_marker_genes()}}
 }
 \concept{marker screen}

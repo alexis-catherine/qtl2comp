@@ -22,6 +22,26 @@
 #' [compcore::comp_replace_zeros()]. Multiplicative replacement works row by
 #' row, so it does not matter which individuals the scan later drops.
 #'
+#' With `intcovar`, the scan adds QTL-by-covariate terms (the genotype
+#' columns times each interactive covariate), as in [qtl2::scan1()]. `G`
+#' and `E` are still fitted once under the null and shared by all
+#' individuals, so the test assumes the same residual covariance in every
+#' group. When a group, such as a high-fat diet, changes the variance of
+#' the composition, check the result with separate scans in each group.
+#'
+#' The model also has no genotype-by-covariate random effect, so
+#' polygenic interaction (strains, or genetically similar individuals,
+#' responding differently to the covariate across the genome) inflates the
+#' interaction test. This is severe when replicates of inbred strains are
+#' spread over both levels of the covariate, and the scan warns then: in
+#' BXD mice on two diets the median interaction statistic was five times
+#' its null expectation. There, either set thresholds with
+#' [scan1comp_perm()] and `perm_blocks` by strain, which keeps that
+#' structure, or scan each strain's response from
+#' [comp_strain_response()]. In outbred samples, check the calibration of
+#' the interaction scan (for example, the median statistic) before reading
+#' its p-values.
+#'
 #' The X chromosome is scanned whenever `genoprobs` includes it. To keep
 #' to the autosomes, as is usual alongside univariate qtl2 scans, drop it
 #' first, for example `genoprobs[, setdiff(names(genoprobs), "X")]`. On
@@ -85,6 +105,18 @@
 #'   by chromosome, as from [qtl2::calc_kinship()].
 #' @param Xcovar Additive covariates for the X chromosome only, from
 #'   [qtl2::get_x_covar()].
+#' @param intcovar Optional numeric matrix, with individual ids as row
+#'   names, of covariates that interact with the QTL, such as a 0/1 column
+#'   for diet or sex. Columns not already in `addcovar` (by name) are added
+#'   to it, so the null model always contains them.
+#' @param test With `intcovar`, which test to report. `"full"`, as in
+#'   [qtl2::scan1()], tests the QTL and its interaction with `intcovar`
+#'   together against the null model, with
+#'   `(alleles - 1) (1 + m) (D - 1)` degrees of freedom for `m` interactive
+#'   columns. `"interaction"` tests only the QTL-by-covariate terms, against
+#'   the model with an additive QTL, with `(alleles - 1) m (D - 1)` degrees
+#'   of freedom: it asks whether the allele effects on the composition
+#'   differ between, say, diets. Ignored without `intcovar`.
 #' @param cores Number of cores to run chromosomes on; 0 means all. Uses
 #'   forked processes on Linux and macOS and a socket cluster on Windows.
 #'   Results do not depend on it.
@@ -95,7 +127,8 @@
 #'   so read those intervals as rough. Attributes: `sample_size`, `df`
 #'   (degrees of freedom by marker), `basis`, `vc` (the null fit for each
 #'   chromosome) and `converged` (a logical vector named by chromosome:
-#'   whether each null fit converged).
+#'   whether each null fit converged); with `intcovar`, also `intcovar`
+#'   (its column names) and `test`.
 #' @references
 #' Zhou X, Stephens M (2014). Efficient multivariate linear mixed model
 #' algorithms for genome-wide association studies. Nature Methods
@@ -107,15 +140,23 @@
 #' out <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship)
 #' qtl2::find_peaks(out, sim$map, threshold = 3)
 #' plot(out, sim$map)
+#'
+#' # A QTL-by-group interaction test
+#' group <- matrix(rep(0:1, 50), dimnames = list(rownames(sim$pheno), "group"))
+#' int <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship, intcovar = group,
+#'                  test = "interaction")
 scan1comp <- function(genoprobs, pheno, kinship, addcovar = NULL,
-                      Xcovar = NULL, basis = NULL, reml = TRUE,
-                      max_iter = 2000, tol = 1e-8, cores = 1) {
+                      Xcovar = NULL, intcovar = NULL,
+                      test = c("full", "interaction"), basis = NULL,
+                      reml = TRUE, max_iter = 2000, tol = 1e-8, cores = 1) {
+  test <- match.arg(test)
   cores <- check_cores(cores)
   setup <- setup_scan(genoprobs, pheno, kinship, addcovar, basis, reml,
-                      Xcovar, max_iter, tol, cores)
+                      Xcovar, max_iter, tol, cores, intcovar)
+  check_test(test, setup$intcovar)
   results <- par_lapply(setup$chrs, function(chr) {
     probs <- setup$genoprobs[[chr]][setup$ids, , , drop = FALSE]
-    scan_markers(setup$prepared[[chr]], probs)
+    scan_markers(setup$prepared[[chr]], probs, setup$intcovar, test)
   }, cores)
   neglog10p <- lapply(results, `[[`, "neglog10p")
   out <- matrix(unlist(neglog10p), ncol = 1,
@@ -125,6 +166,10 @@ scan1comp <- function(genoprobs, pheno, kinship, addcovar = NULL,
   attr(out, "basis") <- setup$basis
   attr(out, "vc") <- setup$vc
   attr(out, "converged") <- vapply(setup$vc, `[[`, logical(1), "converged")
+  if (!is.null(setup$intcovar)) {
+    attr(out, "intcovar") <- colnames(setup$intcovar)
+    attr(out, "test") <- test
+  }
   class(out) <- c("scan1comp", "scan1", "matrix")
   out
 }
@@ -152,7 +197,9 @@ plot.scan1comp <- function(x, map, col = "#332288",
 # ilr coordinates, and the null fit and rotated data for each chromosome.
 # On the X chromosome, `Xcovar` joins the covariates, as in qtl2::scan1().
 setup_scan <- function(genoprobs, pheno, kinship, addcovar, basis, reml,
-                       Xcovar, max_iter, tol, cores = 1) {
+                       Xcovar, max_iter, tol, cores = 1, intcovar = NULL) {
+  intcovar <- check_covar(intcovar, "intcovar")
+  addcovar <- add_intcovar(check_covar(addcovar), intcovar)
   inputs <- setup_inputs(genoprobs, pheno, kinship, addcovar, Xcovar)
   Z <- compcore::comp_ilr(inputs$pheno[inputs$ids, , drop = FALSE], basis)
   basis <- attr(Z, "basis")
@@ -160,8 +207,67 @@ setup_scan <- function(genoprobs, pheno, kinship, addcovar, basis, reml,
   attr(Z, "basis") <- NULL
   check_z_rank(Z, inputs$C_auto, basis)
   fits <- null_fits(Z, inputs, reml, max_iter, tol, cores = cores)
+  if (!is.null(intcovar)) {
+    intcovar <- intcovar[inputs$ids, , drop = FALSE]
+    warn_split_replicates(inputs$kinship[[1]][inputs$ids, inputs$ids],
+                          intcovar)
+  }
   c(inputs[c("genoprobs", "chrs", "ids")],
-    list(basis = basis, Z = Z), fits)
+    list(basis = basis, Z = Z, intcovar = intcovar), fits)
+}
+
+# `addcovar` with the columns of `intcovar` that it lacks, by name, so that
+# the interactive covariates are always in the null model.
+add_intcovar <- function(addcovar, intcovar) {
+  if (is.null(intcovar)) return(addcovar)
+  if (is.null(colnames(intcovar))) {
+    colnames(intcovar) <- paste0("intcovar", seq_len(ncol(intcovar)))
+  }
+  if (is.null(addcovar)) return(intcovar)
+  missing_ids <- setdiff(rownames(addcovar), rownames(intcovar))
+  if (length(missing_ids)) {
+    stop("`intcovar` lacks individuals that are in `addcovar`: ",
+         paste(utils::head(missing_ids, 5), collapse = ", "),
+         if (length(missing_ids) > 5) ", ...", ".", call. = FALSE)
+  }
+  new <- setdiff(colnames(intcovar), colnames(addcovar))
+  if (!length(new)) return(addcovar)
+  cbind(addcovar, intcovar[rownames(addcovar), new, drop = FALSE])
+}
+
+# Warn when individuals with identical genotypes (replicates of an inbred
+# strain: equal rows of the kinship matrix) differ in `intcovar`; polygenic
+# interaction then inflates the interaction test.
+warn_split_replicates <- function(K, intcovar) {
+  key <- apply(round(K, 8), 1, paste, collapse = ",")
+  groups <- split(seq_along(key), key)
+  groups <- groups[lengths(groups) > 1]
+  split_reps <- vapply(groups, function(i) {
+    any(apply(intcovar[i, , drop = FALSE], 2,
+              function(x) length(unique(x)) > 1))
+  }, logical(1))
+  if (any(split_reps)) {
+    warning(sum(split_reps), " group(s) of individuals with identical ",
+            "genotypes (replicates of a strain) differ in `intcovar`. The ",
+            "model has no genotype-by-covariate random effect, so polygenic ",
+            "interaction inflates the interaction test; use perm_blocks by ",
+            "strain in scan1comp_perm(), or scan comp_strain_response().",
+            call. = FALSE)
+  }
+  invisible(any(split_reps))
+}
+
+# An interaction test needs interactive covariates that vary.
+check_test <- function(test, intcovar) {
+  if (test == "interaction" && is.null(intcovar)) {
+    stop("`test = \"interaction\"` needs `intcovar`.", call. = FALSE)
+  }
+  if (!is.null(intcovar) &&
+      any(apply(intcovar, 2, stats::sd) == 0)) {
+    stop("Every column of `intcovar` must vary among the individuals ",
+         "scanned.", call. = FALSE)
+  }
+  invisible(TRUE)
 }
 
 # Checked inputs shared by every scan: genotype probabilities, kinship by
@@ -261,8 +367,36 @@ prepare_rotation <- function(Z, C, eig, G, E) {
 # independent with unit variance after weighting, so the likelihood-ratio
 # statistic is the sum over traits of the squared length of each trait's
 # projection onto the genotype columns.
-scan_markers <- function(prepared, probs) {
-  scan_markers_multi(list(prepared), probs)[[1]]
+#
+# With `intcovar`, each marker's genotype columns are followed by those
+# columns times each interactive covariate (the covariates are in the null
+# model, so the same allele column is dropped from every block). The "full"
+# test projects onto all of them; the "interaction" test takes the extra
+# length that the interaction columns add to the additive ones.
+scan_markers <- function(prepared, probs, intcovar = NULL, test = "full") {
+  if (is.null(intcovar)) return(scan_markers_multi(list(prepared), probs)[[1]])
+  d <- dim(probs)
+  geno <- probs[, -1, , drop = FALSE]
+  blocks <- c(list(geno), lapply(seq_len(ncol(intcovar)),
+                                 function(k) intcovar[, k] * geno))
+  # Stack the blocks along the allele dimension, so each marker's columns
+  # stay together; a dummy first column stands for the one that
+  # scan_markers_multi() drops.
+  full <- array(0, c(d[1], 1 + (d[2] - 1) * length(blocks), d[3]),
+                list(dimnames(probs)[[1]], NULL, dimnames(probs)[[3]]))
+  for (k in seq_along(blocks)) {
+    full[, 1 + (k - 1) * (d[2] - 1) + seq_len(d[2] - 1), ] <- blocks[[k]]
+  }
+  res <- scan_markers_multi(list(prepared), full)[[1]]
+  if (test == "full") return(res)
+  add <- scan_markers_multi(list(prepared), probs)[[1]]
+  stat <- pmax(res$stat - add$stat, 0)
+  df <- res$df - add$df
+  neglog10p <- ifelse(df > 0, -stats::pchisq(stat, pmax(df, 1),
+                                              lower.tail = FALSE,
+                                              log.p = TRUE) / log(10), 0)
+  names(neglog10p) <- names(df) <- names(stat) <- dimnames(probs)[[3]]
+  list(neglog10p = neglog10p, df = df, stat = stat)
 }
 
 # scan_markers() for several null fits that share the kinship rotation,
