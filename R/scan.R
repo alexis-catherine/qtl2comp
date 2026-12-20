@@ -22,12 +22,61 @@
 #' [compcore::comp_replace_zeros()]. Multiplicative replacement works row by
 #' row, so it does not matter which individuals the scan later drops.
 #'
-#' On the X chromosome, give `Xcovar` from [qtl2::get_x_covar()]; its
-#' columns are added to the covariates for X only, and the null model is
+#' The X chromosome is scanned whenever `genoprobs` includes it. To keep
+#' to the autosomes, as is usual alongside univariate qtl2 scans, drop it
+#' first, for example `genoprobs[, setdiff(names(genoprobs), "X")]`. On
+#' the X chromosome, give `Xcovar` from [qtl2::get_x_covar()]; its columns
+#' are added to the covariates for X only, and the null model is
 #' refitted with them, as in [qtl2::scan1()]. Use genotype probabilities
 #' (or allele probabilities from [qtl2::genoprob_to_alleleprob()]) as for
 #' the autosomes; columns that are not identifiable are dropped from the
 #' test, and the degrees of freedom follow.
+#'
+#' @section Which null fit: With LOCO kinship, `G` and `E` are refitted on
+#'   every chromosome under that chromosome's LOCO matrix, as
+#'   [qtl2::scan1()] refits the variance components for each chromosome.
+#'   Some implementations fit `G` and `E` once with the
+#'   whole-genome kinship and keep them while scanning each chromosome with
+#'   its LOCO matrix. That shortcut mixes two kinship matrices, and in
+#'   recombinant inbred panels such as the BXD, where one chromosome's
+#'   share of the kinship is large, it raised `-log10 p` by up to 0.7 at
+#'   a peak. The per-chromosome refit here is the consistent choice, and
+#'   [scan1comp_perm()] reuses the same fits, so thresholds and scans
+#'   match. Expect some loci from a fit-once scan to fall just under the
+#'   threshold. LOCO kinship itself matters in inbred panels: with one
+#'   whole-genome kinship, the chromosome carrying a QTL is partly
+#'   explained by the kinship and its peak shrinks.
+#'
+#' @section REML or ML: `reml = TRUE` (the default) fits `G` and `E` by
+#'   restricted maximum likelihood, as [qtl2::scan1()] and
+#'   [qtl2::est_herit()] do. ML estimates of `G` and `E` are biased
+#'   downward by the covariates, and the bias grows with the number of
+#'   covariates relative to the number of individuals. The test at each
+#'   marker is the same likelihood-ratio statistic either way; only the
+#'   `G` and `E` it is computed under change. In practice REML gives
+#'   slightly lower `-log10 p` (about 0.05 on average and 0.15 at a peak in
+#'   58 CC strains), but [scan1comp_perm()] thresholds move by about as
+#'   much, so calls rarely change. Use the same `reml` for scans and
+#'   permutations. For heritability, where the choice changes the estimate
+#'   more, see [est_comp_vc()].
+#'
+#' @section Convergence: The EM fit of the null model stops when the
+#'   relative change in log-likelihood falls below `tol`, or after
+#'   `max_iter` iterations. A fit that stops at `max_iter` gives a warning
+#'   that reports its last relative change; the scan goes on with the last
+#'   iterate. The `converged` attribute of the result records the status of
+#'   each chromosome, and `attr(x, "vc")[[chr]]$rel_change` the last change.
+#'   A change within a few times `tol` makes no visible difference; if it
+#'   is much larger, raise `max_iter`.
+#'
+#' @section Speed: The null model is fitted once per chromosome (once in
+#'   all with a single kinship matrix). The test at every marker is then a
+#'   few matrix products shared across markers, so scans and permutations
+#'   are dominated by multiplying genotype probabilities by the kinship
+#'   eigenvectors. An optimised BLAS (OpenBLAS, Apple Accelerate or MKL)
+#'   makes that several times faster than R's reference BLAS. `cores`
+#'   spreads the chromosomes over several processes; set the BLAS to one
+#'   thread when you do (for OpenBLAS, `OPENBLAS_NUM_THREADS=1`).
 #'
 #' @inheritParams est_comp_vc
 #' @param genoprobs Genotype or allele probabilities from
@@ -36,13 +85,17 @@
 #'   by chromosome, as from [qtl2::calc_kinship()].
 #' @param Xcovar Additive covariates for the X chromosome only, from
 #'   [qtl2::get_x_covar()].
+#' @param cores Number of cores to run chromosomes on; 0 means all. Uses
+#'   forked processes on Linux and macOS and a socket cluster on Windows.
+#'   Results do not depend on it.
 #' @return A matrix with one row per marker and one column, `-log10 p`, of
 #'   class `scan1comp` and `scan1`, so that [qtl2::find_peaks()] and
 #'   [plot()][plot.scan1comp] work on it. `find_peaks()` still calls the
 #'   values `lod`, and its `drop` and `prob` intervals treat them as LOD,
 #'   so read those intervals as rough. Attributes: `sample_size`, `df`
-#'   (degrees of freedom by marker), `basis` and `vc`, the null fit for each
-#'   chromosome.
+#'   (degrees of freedom by marker), `basis`, `vc` (the null fit for each
+#'   chromosome) and `converged` (a logical vector named by chromosome:
+#'   whether each null fit converged).
 #' @references
 #' Zhou X, Stephens M (2014). Efficient multivariate linear mixed model
 #' algorithms for genome-wide association studies. Nature Methods
@@ -56,24 +109,22 @@
 #' plot(out, sim$map)
 scan1comp <- function(genoprobs, pheno, kinship, addcovar = NULL,
                       Xcovar = NULL, basis = NULL, reml = TRUE,
-                      max_iter = 2000, tol = 1e-8) {
+                      max_iter = 2000, tol = 1e-8, cores = 1) {
+  cores <- check_cores(cores)
   setup <- setup_scan(genoprobs, pheno, kinship, addcovar, basis, reml,
-                      Xcovar, max_iter, tol)
-  results <- vector("list", length(setup$chrs))
-  df <- results
-  for (i in seq_along(setup$chrs)) {
-    chr <- setup$chrs[i]
+                      Xcovar, max_iter, tol, cores)
+  results <- par_lapply(setup$chrs, function(chr) {
     probs <- setup$genoprobs[[chr]][setup$ids, , , drop = FALSE]
-    res <- scan_markers(setup$prepared[[chr]], probs)
-    results[[i]] <- res$neglog10p
-    df[[i]] <- res$df
-  }
-  out <- matrix(unlist(results), ncol = 1,
-                dimnames = list(unlist(lapply(results, names)), "pheno"))
+    scan_markers(setup$prepared[[chr]], probs)
+  }, cores)
+  neglog10p <- lapply(results, `[[`, "neglog10p")
+  out <- matrix(unlist(neglog10p), ncol = 1,
+                dimnames = list(unlist(lapply(neglog10p, names)), "pheno"))
   attr(out, "sample_size") <- c(pheno = length(setup$ids))
-  attr(out, "df") <- unlist(df)
+  attr(out, "df") <- unlist(lapply(results, `[[`, "df"))
   attr(out, "basis") <- setup$basis
   attr(out, "vc") <- setup$vc
+  attr(out, "converged") <- vapply(setup$vc, `[[`, logical(1), "converged")
   class(out) <- c("scan1comp", "scan1", "matrix")
   out
 }
@@ -101,14 +152,14 @@ plot.scan1comp <- function(x, map, col = "#332288",
 # ilr coordinates, and the null fit and rotated data for each chromosome.
 # On the X chromosome, `Xcovar` joins the covariates, as in qtl2::scan1().
 setup_scan <- function(genoprobs, pheno, kinship, addcovar, basis, reml,
-                       Xcovar, max_iter, tol) {
+                       Xcovar, max_iter, tol, cores = 1) {
   inputs <- setup_inputs(genoprobs, pheno, kinship, addcovar, Xcovar)
   Z <- compcore::comp_ilr(inputs$pheno[inputs$ids, , drop = FALSE], basis)
   basis <- attr(Z, "basis")
   Z <- unclass(Z)
   attr(Z, "basis") <- NULL
   check_z_rank(Z, inputs$C_auto, basis)
-  fits <- null_fits(Z, inputs, reml, max_iter, tol)
+  fits <- null_fits(Z, inputs, reml, max_iter, tol, cores = cores)
   c(inputs[c("genoprobs", "chrs", "ids")],
     list(basis = basis, Z = Z), fits)
 }
@@ -143,55 +194,67 @@ setup_inputs <- function(genoprobs, pheno, kinship, addcovar, Xcovar) {
 # The null fit and rotated data on each chromosome for traits `Z` (one or
 # more columns). With one kinship matrix, the fit is shared by every
 # chromosome with the same covariates. `what` names the traits in the
-# warning when a fit does not converge.
-null_fits <- function(Z, inputs, reml, max_iter, tol, what = NULL) {
-  vc <- list()
-  prepared <- list()
-  covariates <- list()
-  first_of_kind <- list()
-  for (chr in inputs$chrs) {
-    kind <- if (inputs$is_x[[chr]]) "X" else "A"
-    C <- if (inputs$is_x[[chr]]) inputs$C_x else inputs$C_auto
-    covariates[[chr]] <- C
-    if (inputs$single_kinship && !is.null(first_of_kind[[kind]])) {
-      # One kinship matrix: the null fit is the same on every chromosome
-      # with the same covariates.
-      vc[[chr]] <- vc[[first_of_kind[[kind]]]]
-      prepared[[chr]] <- prepared[[first_of_kind[[kind]]]]
-      next
-    }
-    first_of_kind[[kind]] <- chr
-    ids <- inputs$ids
+# warning when a fit does not converge. The fits run on `cores` cores.
+null_fits <- function(Z, inputs, reml, max_iter, tol, what = NULL,
+                      cores = 1) {
+  chrs <- inputs$chrs
+  kind <- ifelse(inputs$is_x[chrs], "X", "A")
+  # With one kinship matrix, the first chromosome of each kind is fitted
+  # and the others share its fit.
+  source <- if (inputs$single_kinship) {
+    chrs[match(kind, kind)]
+  } else {
+    chrs
+  }
+  names(source) <- chrs
+  covariates <- lapply(stats::setNames(chrs, chrs), function(chr)
+    if (inputs$is_x[[chr]]) inputs$C_x else inputs$C_auto)
+  to_fit <- unique(source)
+  ids <- inputs$ids
+  fitted <- par_lapply(to_fit, function(chr) {
+    C <- covariates[[chr]]
     eig <- eigen_kinship(inputs$kinship[[chr]][ids, ids])
     fit <- fit_null(Z, C, eig, reml, max_iter, tol)
-    if (!fit$converged) {
+    list(vc = fit[c("G", "E", "loglik", "n_iter", "converged", "rel_change",
+                    "reml")],
+         prepared = prepare_rotation(Z, C, eig, fit$G, fit$E))
+  }, cores)
+  names(fitted) <- to_fit
+  for (chr in to_fit) {
+    vc <- fitted[[chr]]$vc
+    if (!vc$converged) {
       warning("The null model ", if (!is.null(what)) paste0("of ", what, " "),
               "for chromosome ", chr, " did not converge in ", max_iter,
-              " iterations.", call. = FALSE)
+              " iterations; the relative change in log-likelihood at the ",
+              "last iteration was ", signif(vc$rel_change, 2), " (`tol` is ",
+              tol, "). The last iterate is used. If that change is much ",
+              "larger than `tol`, rerun with a larger `max_iter`.",
+              call. = FALSE)
     }
-    vc[[chr]] <- fit[c("G", "E", "loglik", "n_iter", "converged", "reml")]
-    prepared[[chr]] <- prepare_rotation(Z, C, eig, fit$G, fit$E)
   }
-  list(covariates = covariates, vc = vc, prepared = prepared)
+  list(covariates = covariates,
+       vc = lapply(source, function(chr) fitted[[chr]]$vc),
+       prepared = lapply(source, function(chr) fitted[[chr]]$prepared))
 }
 
 # Rotate individuals by the kinship eigenvectors and traits by the
 # simultaneous diagonalisation of G and E, weight each transformed trait by
-# its inverse standard deviation, and project out the covariates. Returns
-# one entry per transformed trait.
+# its inverse standard deviation, and project out the covariates. The
+# kinship rotation `Ut` is shared by every transformed trait, so genotypes
+# are rotated once per chromosome; each trait keeps its weights `w`.
 prepare_rotation <- function(Z, C, eig, G, E) {
   rot <- diagonalise(G, E)
   Zt <- crossprod(eig$U, Z) %*% t(rot$T)
   Cr <- crossprod(eig$U, C)
-  out <- vector("list", length(rot$lambda))
+  traits <- vector("list", length(rot$lambda))
   for (j in seq_along(rot$lambda)) {
     w <- 1 / sqrt(eig$d * rot$lambda[j] + 1)
     Qc <- qr.Q(qr(w * Cr))
     y <- w * Zt[, j]
-    out[[j]] <- list(R = w * t(eig$U), Qc = Qc,
-                     y = drop(y - Qc %*% crossprod(Qc, y)))
+    traits[[j]] <- list(w = w, Qc = Qc,
+                        y = drop(y - Qc %*% crossprod(Qc, y)))
   }
-  out
+  list(Ut = t(eig$U), traits = traits)
 }
 
 # -log10 p at every marker of one chromosome. The transformed traits are
@@ -199,34 +262,137 @@ prepare_rotation <- function(Z, C, eig, G, E) {
 # statistic is the sum over traits of the squared length of each trait's
 # projection onto the genotype columns.
 scan_markers <- function(prepared, probs) {
+  scan_markers_multi(list(prepared), probs)[[1]]
+}
+
+# scan_markers() for several null fits that share the kinship rotation,
+# such as the log-ratios of scan1comp_lr() on one chromosome: genotypes are
+# rotated once for all of them. Markers go in blocks to bound memory.
+scan_markers_multi <- function(prepared_list, probs) {
   n <- dim(probs)[1]
   n_markers <- dim(probs)[3]
   # Probabilities sum to 1 and the intercept is in the null model, so one
   # allele column is dropped.
   n_cols <- dim(probs)[2] - 1
-  geno <- matrix(probs[, -1, , drop = FALSE], n)
-  stat <- numeric(n_markers)
-  rank <- integer(n_markers)
-  for (trait in prepared) {
-    Gr <- trait$R %*% geno
-    before <- sqrt(colSums(Gr^2))
-    Gr <- Gr - trait$Qc %*% crossprod(trait$Qc, Gr)
-    # A column that the covariates explain, such as an allele every
-    # individual carries, leaves only rounding error; qr() would judge that
-    # against its own tiny norm and count it, so zero it first.
-    Gr[, sqrt(colSums(Gr^2)) <= 1e-8 * before] <- 0
-    for (m in seq_len(n_markers)) {
-      cols <- (m - 1) * n_cols + seq_len(n_cols)
-      q <- qr(Gr[, cols, drop = FALSE])
-      if (q$rank == 0) next
-      stat[m] <- stat[m] + sum(qr.qty(q, trait$y)[seq_len(q$rank)]^2)
-      rank[m] <- q$rank
+  Ut <- prepared_list[[1]]$Ut
+  traits <- unlist(lapply(prepared_list, `[[`, "traits"), recursive = FALSE)
+  owner <- rep(seq_along(prepared_list),
+               vapply(prepared_list, function(x) length(x$traits), 1L))
+  stat <- matrix(0, n_markers, length(prepared_list))
+  rank <- matrix(0L, n_markers, length(prepared_list))
+  block <- max(1L, floor(2e6 / (n * max(n_cols, 1))))
+  for (first in seq(1, n_markers, by = block)) {
+    idx <- first:min(n_markers, first + block - 1)
+    geno <- matrix(probs[, -1, idx, drop = FALSE], n)
+    res <- project_markers(Ut %*% geno, traits, n_cols)
+    for (t in seq_along(traits)) {
+      stat[idx, owner[t]] <- stat[idx, owner[t]] + res$ss[, t]
+      rank[idx, owner[t]] <- res$rank[, t]
     }
   }
-  df <- rank * length(prepared)
-  neglog10p <- ifelse(df > 0, -stats::pchisq(stat, pmax(df, 1),
-                                              lower.tail = FALSE,
-                                              log.p = TRUE) / log(10), 0)
-  names(neglog10p) <- names(df) <- dimnames(probs)[[3]]
-  list(neglog10p = neglog10p, df = df, stat = stat)
+  lapply(seq_along(prepared_list), function(i) {
+    df <- rank[, i] * length(prepared_list[[i]]$traits)
+    st <- stat[, i]
+    neglog10p <- ifelse(df > 0, -stats::pchisq(st, pmax(df, 1),
+                                                lower.tail = FALSE,
+                                                log.p = TRUE) / log(10), 0)
+    names(neglog10p) <- names(df) <- names(st) <- dimnames(probs)[[3]]
+    list(neglog10p = neglog10p, df = df, stat = st)
+  })
+}
+
+# For every marker and transformed trait: the squared length of the
+# projection of the trait onto the marker's genotype columns, after the
+# covariates, and the rank of those columns. `Ug` holds the genotypes
+# rotated by the kinship eigenvectors, `n_cols` columns per marker; each
+# trait weights them by its own `w` and projects out its own covariates.
+#
+# Rather than one qr() per marker, this forms every marker's small
+# cross-product matrix A = G'G and vector b = G'y at once (the products of
+# genotype columns are shared by all traits, and the weighting is a matrix
+# product) and solves A by a Cholesky factorisation run on all markers
+# together. Where a genotype column is nearly explained by the covariates
+# or by the other columns, cross-products lose too much precision, so those
+# markers are redone with qr(), whose rule for dropping columns this
+# follows.
+project_markers <- function(Ug, traits, n_cols) {
+  n <- nrow(Ug)
+  n_markers <- ncol(Ug) / n_cols
+  n_traits <- length(traits)
+  cols <- lapply(seq_len(n_cols), function(a)
+    seq(a, by = n_cols, length.out = n_markers))
+  W <- vapply(traits, `[[`, numeric(n), "w")
+  W <- matrix(W, n)
+  Wy <- matrix(vapply(traits, function(tr) tr$w * tr$y, numeric(n)), n)
+  b <- crossprod(Ug, Wy)
+  # The covariate part of each trait's cross-products: H = Qc' (w * Ug).
+  H <- lapply(traits, function(tr) crossprod(tr$Qc * tr$w, Ug))
+  A <- before <- vector("list", n_cols)
+  for (a in seq_len(n_cols)) {
+    A[[a]] <- vector("list", n_cols)
+    for (c in seq(a, n_cols)) {
+      Aac <- crossprod(W^2, Ug[, cols[[a]], drop = FALSE] *
+                         Ug[, cols[[c]], drop = FALSE])
+      if (c == a) before[[a]] <- Aac
+      for (t in seq_len(n_traits)) {
+        Aac[t, ] <- Aac[t, ] - colSums(H[[t]][, cols[[a]], drop = FALSE] *
+                                         H[[t]][, cols[[c]], drop = FALSE])
+      }
+      A[[a]][[c]] <- Aac
+    }
+  }
+  ss <- matrix(0, n_markers, n_traits)
+  rank <- matrix(0L, n_markers, n_traits)
+  for (t in seq_len(n_traits)) {
+    L <- rep(list(vector("list", n_cols)), n_cols)
+    z <- vector("list", n_cols)
+    redo <- logical(n_markers)
+    r <- integer(n_markers)
+    s <- numeric(n_markers)
+    for (j in seq_len(n_cols)) {
+      Ajj <- A[[j]][[j]][t, ]
+      d <- Ajj
+      bj <- b[cols[[j]], t]
+      for (k in seq_len(j - 1)) {
+        d <- d - L[[j]][[k]]^2
+        bj <- bj - L[[j]][[k]] * z[[k]]
+      }
+      # Near the qr() cut-offs (1e-8 of the norm before the covariates,
+      # 1e-7 of the norm after them), redo with qr().
+      redo <- redo | Ajj < 1e-8 * before[[j]][t, ] | d < 1e-6 * Ajj
+      keep <- !redo & d > 0
+      Ljj <- sqrt(ifelse(keep, d, 1))
+      z[[j]] <- ifelse(keep, bj / Ljj, 0)
+      s <- s + z[[j]]^2
+      r <- r + keep
+      for (i in seq(j + 1, length.out = n_cols - j)) {
+        x <- A[[j]][[i]][t, ]
+        for (k in seq_len(j - 1)) x <- x - L[[i]][[k]] * L[[j]][[k]]
+        L[[i]][[j]] <- ifelse(keep, x / Ljj, 0)
+      }
+    }
+    for (m in which(redo)) {
+      exact <- project_qr(Ug[, (m - 1) * n_cols + seq_len(n_cols),
+                             drop = FALSE], traits[[t]])
+      s[m] <- exact$ss
+      r[m] <- exact$rank
+    }
+    ss[, t] <- s
+    rank[, t] <- r
+  }
+  list(ss = ss, rank = rank)
+}
+
+# The same for one marker, with qr().
+project_qr <- function(Ug, trait) {
+  Gr <- trait$w * Ug
+  before <- sqrt(colSums(Gr^2))
+  Gr <- Gr - trait$Qc %*% crossprod(trait$Qc, Gr)
+  # A column that the covariates explain, such as an allele every
+  # individual carries, leaves only rounding error; qr() would judge that
+  # against its own tiny norm and count it, so zero it first.
+  Gr[, sqrt(colSums(Gr^2)) <= 1e-8 * before] <- 0
+  q <- qr(Gr)
+  if (q$rank == 0) return(list(ss = 0, rank = 0L))
+  list(ss = sum(qr.qty(q, trait$y)[seq_len(q$rank)]^2), rank = q$rank)
 }

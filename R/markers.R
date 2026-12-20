@@ -15,9 +15,18 @@
 #' `min_lfc`. Genes expressed alike in every type, such as housekeeping
 #' genes, are never markers, so a type can get fewer than `n_top` genes.
 #'
+#' The top 100 genes per type are a convenient screen, but a deconvolution
+#' method does not read only those: BayesPrism, for example, can use every
+#' gene in its reference, so a gene outside the top 100 with a strong eQTL
+#' can still move an estimated proportion. For a wider screen, use
+#' `n_top = Inf`, which keeps every gene that passes `min_expr` and
+#' `min_lfc`, and raise `min_lfc` (to 2, say) to set the minimum
+#' specificity a gene needs to count.
+#'
 #' @param signature Numeric matrix with genes as rows (named) and cell types
 #'   as columns (named), on a normalised scale such as counts per 10,000.
-#' @param n_top Number of marker genes to keep per cell type.
+#' @param n_top Number of marker genes to keep per cell type; `Inf` keeps
+#'   every gene that passes `min_expr` and `min_lfc`.
 #' @param min_expr Minimum expression in the cell type itself.
 #' @param pseudo Pseudocount added before taking the ratio.
 #' @param min_lfc Minimum specificity (log2 fold change over the mean of

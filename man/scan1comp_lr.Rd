@@ -14,7 +14,8 @@ scan1comp_lr(
   basis = NULL,
   reml = TRUE,
   max_iter = 2000,
-  tol = 1e-08
+  tol = 1e-08,
+  cores = 1
 )
 }
 \arguments{
@@ -45,6 +46,10 @@ Defaults to the pivot basis. Ignored otherwise.}
 
 \item{max_iter, tol}{Maximum EM iterations, and the relative change in
 log-likelihood that counts as converged.}
+
+\item{cores}{Number of cores to run chromosomes on; 0 means all. Uses
+forked processes on Linux and macOS and a socket cluster on Windows.
+Results do not depend on it.}
 }
 \value{
 A matrix with one row per marker and one column of \verb{-log10 p}
@@ -55,8 +60,9 @@ Attributes: \code{sample_size}, \code{df} (a matrix of degrees of
 freedom by marker and log-ratio), \code{weights} (the clr weights of each
 log-ratio), \code{logratios} (the log-ratio values used, one column per
 log-ratio, for follow-up with \code{\link[qtl2:scan1coef]{qtl2::scan1coef()}} or
-\code{\link[qtl2:est_herit]{qtl2::est_herit()}}) and \code{vc}, the null fit of each log-ratio on each
-chromosome.
+\code{\link[qtl2:est_herit]{qtl2::est_herit()}}), \code{vc}, the null fit of each log-ratio on each
+chromosome, and \code{converged}, a logical matrix (chromosomes by
+log-ratios) of whether each null fit converged.
 }
 \description{
 Scans log-ratios of a composition one at a time, to run alongside the
@@ -119,6 +125,7 @@ Other scans:
 \code{\link{scan1comp}()},
 \code{\link{scan1comp_coef}()},
 \code{\link{scan1comp_lr_perm}()},
-\code{\link{scan1comp_perm}()}
+\code{\link{scan1comp_perm}()},
+\code{\link{summary.comp_vc}()}
 }
 \concept{scans}

@@ -17,7 +17,8 @@ scan1comp_perm(
   perm_blocks = NULL,
   seed = NULL,
   max_iter = 2000,
-  tol = 1e-08
+  tol = 1e-08,
+  cores = 1
 )
 }
 \arguments{
@@ -57,6 +58,10 @@ result. The session's random numbers are not changed.}
 
 \item{max_iter, tol}{Maximum EM iterations, and the relative change in
 log-likelihood that counts as converged.}
+
+\item{cores}{Number of cores to run permutations on; 0 means all. Uses
+forked processes on Linux and macOS and a socket cluster on Windows.
+Results do not depend on it.}
 }
 \value{
 A matrix with one column and \code{n_perm} rows of genome-wide maxima,
@@ -67,18 +72,40 @@ thresholds. The seed is in \code{attr(x, "seed")}.
 Genome-wide significance thresholds for \code{\link[=scan1comp]{scan1comp()}} by permuting the
 rows of the genotype probabilities against the phenotypes and recording
 the largest \verb{-log10 p} across the genome in each permutation. The null
-model is fitted once, as in the scan. Use at least 1,000 permutations
-for a 5\% threshold.
+model is fitted once per chromosome, exactly as in \code{\link[=scan1comp]{scan1comp()}} with
+the same arguments, and reused for every permutation. Use at least 1,000
+permutations for a 5\% threshold.
 }
 \details{
 The X chromosome, if present, is included in the genome-wide maximum.
 
 In related samples, such as DO mice from several generations, permuting
 genotypes ignores the kinship structure, so the thresholds are
-approximate. With replicate mice of inbred strains, give \code{perm_blocks}
-so that whole strains are permuted, which keeps the replicates of a
-strain together.
+approximate, as for qtl2's own permutations in such samples. With
+replicate mice of inbred strains, give \code{perm_blocks} so that whole
+strains are permuted, which keeps the replicates of a strain together.
 }
+\section{Chunks and restarts}{
+ The permutations are drawn from \code{seed}
+before any is scanned, so a run gives the same result on any number of
+\code{cores}. To split a long run into chunks that can run as separate
+jobs, or be restarted, give each chunk its own seed and combine the
+chunks with \code{rbind()}, which uses qtl2's method for \code{scan1perm}
+objects:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{chunks <- lapply(1:40, function(k) \{
+  scan1comp_perm(probs, pheno, kinship, n_perm = 25, seed = 35000 + k)
+\})
+perm <- do.call(rbind, chunks)
+summary(perm)
+}\if{html}{\out{</div>}}
+
+Saving each chunk to a file as it finishes (for example with
+\code{saveRDS()}) lets a restart skip the chunks already done. Each chunk
+refits the null model, which takes a small share of the time when the
+chunk has 25 or more permutations.
+}
+
 \examples{
 sim <- sim_comp_cross(n = 60, n_chr = 2, seed = 1)
 perm <- scan1comp_perm(sim$genoprobs, sim$pheno, sim$kinship,
@@ -93,6 +120,7 @@ Other scans:
 \code{\link{scan1comp}()},
 \code{\link{scan1comp_coef}()},
 \code{\link{scan1comp_lr}()},
-\code{\link{scan1comp_lr_perm}()}
+\code{\link{scan1comp_lr_perm}()},
+\code{\link{summary.comp_vc}()}
 }
 \concept{scans}

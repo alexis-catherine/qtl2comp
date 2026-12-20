@@ -30,6 +30,7 @@ Other scans:
 \code{\link{scan1comp_coef}()},
 \code{\link{scan1comp_lr}()},
 \code{\link{scan1comp_lr_perm}()},
-\code{\link{scan1comp_perm}()}
+\code{\link{scan1comp_perm}()},
+\code{\link{summary.comp_vc}()}
 }
 \concept{scans}
