@@ -10,6 +10,8 @@ scan1comp(
   kinship,
   addcovar = NULL,
   Xcovar = NULL,
+  intcovar = NULL,
+  test = c("full", "interaction"),
   basis = NULL,
   reml = TRUE,
   max_iter = 2000,
@@ -33,6 +35,20 @@ as row names. An intercept is always included.}
 \item{Xcovar}{Additive covariates for the X chromosome only, from
 \code{\link[qtl2:get_x_covar]{qtl2::get_x_covar()}}.}
 
+\item{intcovar}{Optional numeric matrix, with individual ids as row
+names, of covariates that interact with the QTL, such as a 0/1 column
+for diet or sex. Columns not already in \code{addcovar} (by name) are added
+to it, so the null model always contains them.}
+
+\item{test}{With \code{intcovar}, which test to report. \code{"full"}, as in
+\code{\link[qtl2:scan1]{qtl2::scan1()}}, tests the QTL and its interaction with \code{intcovar}
+together against the null model, with
+\code{(alleles - 1) (1 + m) (D - 1)} degrees of freedom for \code{m} interactive
+columns. \code{"interaction"} tests only the QTL-by-covariate terms, against
+the model with an additive QTL, with \verb{(alleles - 1) m (D - 1)} degrees
+of freedom: it asks whether the allele effects on the composition
+differ between, say, diets. Ignored without \code{intcovar}.}
+
 \item{basis}{ilr basis from \code{\link[compcore:comp_ilr_basis]{compcore::comp_ilr_basis()}} or
 \code{\link[compcore:comp_sbp_basis]{compcore::comp_sbp_basis()}}. Defaults to the pivot basis.}
 
@@ -46,7 +62,8 @@ A matrix with one row per marker and one column, \verb{-log10 p}, of
 class \code{scan1comp} and \code{scan1}, so that \code{\link[qtl2:find_peaks]{qtl2::find_peaks()}} and
 \link[=plot.scan1comp]{plot()} work on it. Attributes: \code{sample_size}, \code{df}
 (degrees of freedom by marker), \code{basis} and \code{vc}, the null fit for each
-chromosome.
+chromosome; with \code{intcovar}, also \code{intcovar} (its column names) and
+\code{test}.
 }
 \description{
 Scans a composition jointly: at each marker, a likelihood-ratio test of
@@ -67,6 +84,13 @@ Zeros in \code{pheno} are an error; replace them first with
 \code{\link[compcore:comp_replace_zeros]{compcore::comp_replace_zeros()}}. Multiplicative replacement works row by
 row, so it does not matter which individuals the scan later drops.
 
+With \code{intcovar}, the scan adds QTL-by-covariate terms (the genotype
+columns times each interactive covariate), as in \code{\link[qtl2:scan1]{qtl2::scan1()}}. \code{G}
+and \code{E} are still fitted once under the null and shared by all
+individuals, so the test assumes the same residual covariance in every
+group. When a group, such as a high-fat diet, inflates the variance of
+the composition, check the result with separate scans in each group.
+
 On the X chromosome, give \code{Xcovar} from \code{\link[qtl2:get_x_covar]{qtl2::get_x_covar()}}; its
 columns are added to the covariates for X only, and the null model is
 refitted with them, as in \code{\link[qtl2:scan1]{qtl2::scan1()}}. Use genotype probabilities
@@ -79,6 +103,11 @@ sim <- sim_comp_cross(n = 100, n_chr = 2, seed = 1)
 out <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship)
 qtl2::find_peaks(out, sim$map, threshold = 3)
 plot(out, sim$map)
+
+# A QTL-by-group interaction test
+group <- matrix(rep(0:1, 50), dimnames = list(rownames(sim$pheno), "group"))
+int <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship, intcovar = group,
+                 test = "interaction")
 }
 \references{
 Zhou X, Stephens M (2014). Efficient multivariate linear mixed model
@@ -86,13 +115,13 @@ algorithms for genome-wide association studies. Nature Methods
 11:407-409. \doi{10.1038/nmeth.2848}
 }
 \seealso{
-Other scans: 
-\code{\link{est_comp_vc}()},
-\code{\link{plot.comp_coef}()},
-\code{\link{plot.scan1comp}()},
-\code{\link{scan1comp_coef}()},
-\code{\link{scan1comp_lr}()},
-\code{\link{scan1comp_lr_perm}()},
-\code{\link{scan1comp_perm}()}
+Other scans:
+\code{\link[=est_comp_vc]{est_comp_vc()}},
+\code{\link[=plot.comp_coef]{plot.comp_coef()}},
+\code{\link[=plot.scan1comp]{plot.scan1comp()}},
+\code{\link[=scan1comp_coef]{scan1comp_coef()}},
+\code{\link[=scan1comp_lr]{scan1comp_lr()}},
+\code{\link[=scan1comp_lr_perm]{scan1comp_lr_perm()}},
+\code{\link[=scan1comp_perm]{scan1comp_perm()}}
 }
 \concept{scans}

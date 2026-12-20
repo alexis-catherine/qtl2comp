@@ -16,6 +16,14 @@
 #' so that whole strains are permuted, which keeps the replicates of a
 #' strain together.
 #'
+#' With `intcovar`, the covariates stay with the phenotypes and only the
+#' genotypes move, so the interaction test is permuted under no QTL at
+#' all. Give the interactive covariate as `perm_strata` (for example,
+#' permute within diet) so that each group keeps its own genotypes. When
+#' the region already has a strong additive QTL, this null is not exact
+#' for the interaction test; compare the result with separate scans in
+#' each group.
+#'
 #' @inheritParams scan1comp
 #' @param n_perm Number of permutations.
 #' @param perm_strata Optional vector, named by individual, of strata;
@@ -38,15 +46,19 @@
 #'                        n_perm = 20, seed = 1)
 #' summary(perm, alpha = 0.2)
 scan1comp_perm <- function(genoprobs, pheno, kinship, addcovar = NULL,
-                           Xcovar = NULL, basis = NULL, reml = TRUE,
+                           Xcovar = NULL, intcovar = NULL,
+                           test = c("full", "interaction"), basis = NULL,
+                           reml = TRUE,
                            n_perm = 1000, perm_strata = NULL,
                            perm_blocks = NULL, seed = NULL,
                            max_iter = 2000, tol = 1e-8) {
   if (!is.null(perm_strata) && !is.null(perm_blocks)) {
     stop("Give `perm_strata` or `perm_blocks`, not both.", call. = FALSE)
   }
+  test <- match.arg(test)
   setup <- setup_scan(genoprobs, pheno, kinship, addcovar, basis, reml,
-                      Xcovar, max_iter, tol)
+                      Xcovar, max_iter, tol, intcovar)
+  check_test(test, setup$intcovar)
   ids <- setup$ids
   strata <- check_perm_groups(perm_strata, ids, "perm_strata")
   blocks <- check_perm_groups(perm_blocks, ids, "perm_blocks")
@@ -60,7 +72,8 @@ scan1comp_perm <- function(genoprobs, pheno, kinship, addcovar = NULL,
       best <- 0
       for (chr in setup$chrs) {
         probs <- setup$genoprobs[[chr]][ids[order], , , drop = FALSE]
-        res <- scan_markers(setup$prepared[[chr]], probs)
+        res <- scan_markers(setup$prepared[[chr]], probs, setup$intcovar,
+                            test)
         best <- max(best, res$neglog10p)
       }
       out[p] <- best
