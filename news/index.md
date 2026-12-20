@@ -49,6 +49,13 @@ Changes from the feedback on the composition QTL rerun (18-19 Dec 2026):
 
 ## qtl2comp 0.0.0.9000
 
+- New vignette “Gene-by-environment scans” works through the interaction
+  test on a simulated BXD-like panel on two diets: why polygenic G×E
+  with strain replicates in both environments inflates the mouse-level
+  test, and the two fixes
+  ([`comp_strain_response()`](https://alexisgarretson.com/qtl2comp/reference/comp_strain_response.md)
+  scans and strain-block permutations), with a note on outbred samples.
+
 - [`scan1comp()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp.md)
   and
   [`scan1comp_perm()`](https://alexisgarretson.com/qtl2comp/reference/scan1comp_perm.md)

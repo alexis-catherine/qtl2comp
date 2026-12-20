@@ -2,12 +2,13 @@ pandoc: 3.8.3
 pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
+  gene-by-environment: gene-by-environment.html
   heritability: heritability.html
   joint-scans: joint-scans.html
   marker-screen: marker-screen.html
   qtl2comp: qtl2comp.html
   strain-panels: strain-panels.html
-last_built: 2026-12-20T03:33Z
+last_built: 2026-12-20T13:30Z
 urls:
   reference: https://alexisgarretson.com/qtl2comp/reference
   article: https://alexisgarretson.com/qtl2comp/articles
