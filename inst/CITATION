@@ -1,7 +1,10 @@
 bibentry(
   bibtype = "Manual",
   title = "{qtl2comp}: QTL Mapping of Compositional Traits with {qtl2}",
-  author = c(person("Alexis", "Garretson"), person("Aaron", "Quinlan")),
+  author = c(
+    person("Alexis", "Garretson", comment = c(ORCID = "0000-0002-7260-0131")),
+    person("Aaron", "Quinlan", comment = c(ORCID = "0000-0003-1756-0859"))
+  ),
   year = sub("-.*", "", meta$Date),
   note = paste("R package version", meta$Version),
   url = "https://alexisgarretson.com/qtl2comp/",
