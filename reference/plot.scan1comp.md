@@ -7,7 +7,7 @@ Plots `-log10 p` along the genome with
 
 ``` r
 # S3 method for class 'scan1comp'
-plot(x, map, col = "#332288", ylab = expression(-log[10] ~ italic(p)), ...)
+plot(x, map, col = "#333333", ylab = expression(-log[10] ~ italic(p)), ...)
 ```
 
 ## Arguments
@@ -23,7 +23,8 @@ plot(x, map, col = "#332288", ylab = expression(-log[10] ~ italic(p)), ...)
 
 - col:
 
-  Line colour.
+  Line colour. Defaults to dark grey, so the joint test never shares a
+  colour with a part or a founder in figures that also show those.
 
 - ylab:
 
@@ -32,7 +33,11 @@ plot(x, map, col = "#332288", ylab = expression(-log[10] ~ italic(p)), ...)
 - ...:
 
   Passed to
-  [`qtl2::plot_scan1()`](https://rdrr.io/pkg/qtl2/man/plot_scan1.html).
+  [`qtl2::plot_scan1()`](https://rdrr.io/pkg/qtl2/man/plot_scan1.html),
+  for example `bgcolor` for the panel background (qtl2's default is
+  `"gray90"`; use `"white"` for a plain background) and `xlab`.
+  Positions are in the units of `map`, so label the axis with them, such
+  as `xlab = "Chr 1 position (Mb)"` for a physical map.
 
 ## Value
 
