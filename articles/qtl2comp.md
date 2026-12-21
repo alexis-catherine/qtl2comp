@@ -44,8 +44,12 @@ pheno <- compcore::comp_replace_zeros(pheno, delta = 1e-3)
 
 Zeros in deconvolved proportions reflect estimation error rather than a
 missing count, so check that peaks hold over a few values of `delta`.
-[`vignette("compositional-primer", package = "compcore")`](https://alexisgarretson.com/compcore/articles/compositional-primer.html)
-shows how much `delta` can change log-ratio variances.
+Deconvolution output often has no exact zeros but a floor of tiny
+values, such as 1e-6. No error is raised, yet those values give extreme
+log-ratios that can drive a peak; `below_delta = TRUE` treats every
+value below `delta` as a zero, so compare scans with and without it.
+[`vignette("compositional-primer", package = "compcore")`](https://alexisgarretson.com/compcore/articles/compositional-primer.html),
+section 7, shows how much `delta` can change log-ratio variances.
 
 Covariates go in `addcovar`, a numeric matrix with individual ids as row
 names, as in qtl2. The model always has an intercept, so code a factor

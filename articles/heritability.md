@@ -3,10 +3,12 @@
 [`est_comp_vc()`](https://alexisgarretson.com/qtl2comp/reference/est_comp_vc.md)
 fits the null model of a scan on its own: genetic and residual
 covariance matrices, `G` and `E`, of the ilr coordinates of a
-composition, with a kinship matrix for the genetic part. This article
-turns that fit into heritabilities and genetic correlations on the
-log-ratio and proportion scales, with the tools in compcore. The ideas
-are set out in
+composition, with a kinship matrix for the genetic part. `G` and `E`
+play the roles that compcore and compQG call `VA` and `VR`, so they go
+straight into the `VA` and `VR` arguments of compcore’s functions. This
+article turns that fit into heritabilities and genetic correlations on
+the log-ratio and proportion scales, with the tools in compcore. The
+ideas are set out in
 [`vignette("compositional-primer", package = "compcore")`](https://alexisgarretson.com/compcore/articles/compositional-primer.html).
 
 ``` r
@@ -61,12 +63,18 @@ and the genetic variance of a typical mouse is that multiple of `G`.
 ## Summaries in one call
 
 [`summary()`](https://rdrr.io/r/base/summary.html) gives the usual
-basis-free summaries at once: total compositional heritability
-`h2_trace`, `tr(G) / tr(G + E)`; its range over all log-contrasts
-(`h2_min`, `h2_max`); the leading genetic direction `gmax` as clr
-loadings with its share of `tr(G)`; and the heritability of every
-pairwise log-ratio with the genetic correlations among them. It calls
+basis-free summaries at once: the trace heritability `h2_trace`,
+`tr(G) / tr(G + E)`; its range over all log-contrasts (`h2_min`,
+`h2_max`); the leading genetic direction g_max as clr loadings with its
+share of `tr(G)`; and the heritability of every pairwise log-ratio with
+the genetic correlations among them. It calls
 [`compcore::comp_vc_summary()`](https://alexisgarretson.com/compcore/reference/comp_vc_summary.html).
+
+The trace of an ilr-scale covariance matrix is the sum of the clr
+variances, the total variance of the composition, so `h2_trace` is the
+share of that total that is genetic. It is one number for the whole
+composition rather than the heritability of any one log-ratio, and it
+always lies between `h2_min` and `h2_max`.
 
 ``` r
 

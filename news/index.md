@@ -39,7 +39,7 @@ Changes from the feedback on the composition QTL rerun (18-19 Dec 2026):
   at the last iteration, and the non-convergence warning reports it.
 - New [`summary()`](https://rdrr.io/r/base/summary.html) method for
   [`est_comp_vc()`](https://alexisgarretson.com/qtl2comp/reference/est_comp_vc.md)
-  fits: total compositional heritability, its range, `gmax`, and
+  fits: the trace heritability `h2_trace`, its range, g_max, and
   pairwise log-ratio heritabilities and genetic correlations, from
   [`compcore::comp_vc_summary()`](https://alexisgarretson.com/compcore/reference/comp_vc_summary.html).
   By default `G` is first rescaled by the mean of `diag(2K)`, so

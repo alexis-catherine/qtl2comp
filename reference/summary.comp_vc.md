@@ -2,8 +2,8 @@
 
 Summaries of the genetic and residual covariance from
 [`est_comp_vc()`](https://alexisgarretson.com/qtl2comp/reference/est_comp_vc.md):
-total compositional heritability, its range over log-contrasts, the
-leading genetic direction, and the heritability of every pairwise
+the trace heritability `h2_trace`, its range over log-contrasts, the
+leading genetic direction g_max, and the heritability of every pairwise
 log-ratio with the genetic correlations among them. See
 [`compcore::comp_vc_summary()`](https://alexisgarretson.com/compcore/reference/comp_vc_summary.html)
 for each summary.
@@ -42,12 +42,19 @@ summary(object, sample_scale = TRUE, proportions = FALSE, ...)
 
 ## Value
 
-A named numeric vector: `h2_trace` (total compositional heritability),
-`h2_min`, `h2_max`, `gmax_share`, `gmax[part]`, `h2_logratio[a/b]`,
-`rG_logratio[a/b ~ c/d]` and, with `proportions`, `h2_prop[part]` and
-`rG_prop[a/b]`.
+A named numeric vector: `h2_trace` (trace heritability, the genetic
+share of the total variance of the composition), `h2_min`, `h2_max`,
+`gmax_share`, `gmax[part]`, `h2_logratio[a/b]`, `rG_logratio[a/b ~ c/d]`
+and, with `proportions`, `h2_prop[part]` and `rG_prop[a/b]`.
 
 ## Details
+
+`h2_trace` is `tr(G) / tr(G + E)`. The trace of an ilr-scale covariance
+is the sum of the clr variances, the total variance of the composition,
+so `h2_trace` is the share of that total that is genetic: one number for
+the whole composition, not the heritability of any one log-ratio. It
+does not depend on the ilr basis and always lies between `h2_min` and
+`h2_max`, the lowest and highest heritability of any log-contrast.
 
 `G` is per unit of `2K`. By default it is first multiplied by the mean
 of `diag(2K)` (`object$kinship_scale`), which puts it on the scale of

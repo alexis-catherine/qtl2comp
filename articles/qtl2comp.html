@@ -107,9 +107,14 @@ change it.</p>
 <code class="sourceCode R"><span><span class="va">pheno</span> <span class="op">&lt;-</span> <span class="fu">compcore</span><span class="fu">::</span><span class="fu"><a href="https://alexisgarretson.com/compcore/reference/comp_replace_zeros.html" class="external-link">comp_replace_zeros</a></span><span class="op">(</span><span class="va">pheno</span>, delta <span class="op">=</span> <span class="fl">1e-3</span><span class="op">)</span></span></code></pre></div>
 <p>Zeros in deconvolved proportions reflect estimation error rather than
 a missing count, so check that peaks hold over a few values of
-<code>delta</code>.
-<code><a href="https://alexisgarretson.com/compcore/articles/compositional-primer.html" class="external-link">vignette("compositional-primer", package = "compcore")</a></code>
-shows how much <code>delta</code> can change log-ratio variances.</p>
+<code>delta</code>. Deconvolution output often has no exact zeros but a
+floor of tiny values, such as 1e-6. No error is raised, yet those values
+give extreme log-ratios that can drive a peak;
+<code>below_delta = TRUE</code> treats every value below
+<code>delta</code> as a zero, so compare scans with and without it.
+<code><a href="https://alexisgarretson.com/compcore/articles/compositional-primer.html" class="external-link">vignette("compositional-primer", package = "compcore")</a></code>,
+section 7, shows how much <code>delta</code> can change log-ratio
+variances.</p>
 <p>Covariates go in <code>addcovar</code>, a numeric matrix with
 individual ids as row names, as in qtl2. The model always has an
 intercept, so code a factor such as sex as one 0/1 column; a column that
