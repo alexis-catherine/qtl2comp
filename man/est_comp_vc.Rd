@@ -68,7 +68,7 @@ covariates use. The bias grows with the number of covariates relative
 to the number of individuals, as with DO generation or batch. REML
 removes it, as in \code{\link[qtl2:est_herit]{qtl2::est_herit()}}, and is the default. The two
 can differ noticeably for heritability: in about 185 DO mice with
-several covariates, total compositional heritability was 0.18 by ML
+several covariates, \code{h2_trace} was 0.18 by ML
 and 0.22 by REML for the same data. When comparing with ML estimates
 from other software, or when the analysis plan fixes one, set \code{reml}
 to match, and consider reporting both.
@@ -80,8 +80,8 @@ genetic covariance among the individuals measured is \code{G} times the
 mean of \verb{diag(2K)}: about \code{G} in outbred mice such as the DO, and \verb{2G}
 in inbred strains such as the CC or BXD, where \code{diag(K)} is 1.
 \link[=summary.comp_vc]{summary()} applies that scaling by default and
-returns total compositional heritability, its range over
-log-contrasts, the leading genetic direction, and pairwise log-ratio
+returns the trace heritability \code{h2_trace}, its range over
+log-contrasts, the leading genetic direction g_max, and pairwise log-ratio
 heritabilities and genetic correlations, from
 \code{\link[compcore:comp_vc_summary]{compcore::comp_vc_summary()}}.
 }
