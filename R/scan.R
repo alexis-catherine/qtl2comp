@@ -180,13 +180,18 @@ scan1comp <- function(genoprobs, pheno, kinship, addcovar = NULL,
 #'
 #' @param x Output of [scan1comp()].
 #' @param map Marker map, as used by qtl2.
-#' @param col Line colour.
+#' @param col Line colour. Defaults to dark grey, so the joint test never
+#'   shares a colour with a part or a founder in figures that also show those.
 #' @param ylab Axis label.
-#' @param ... Passed to [qtl2::plot_scan1()].
+#' @param ... Passed to [qtl2::plot_scan1()], for example `bgcolor` for the
+#'   panel background (qtl2's default is `"gray90"`; use `"white"` for a plain
+#'   background) and `xlab`. Positions are in the units of `map`, so label
+#'   the axis with them, such as `xlab = "Chr 1 position (Mb)"` for a
+#'   physical map.
 #' @return Nothing; draws a plot.
 #' @family scans
 #' @export
-plot.scan1comp <- function(x, map, col = "#332288",
+plot.scan1comp <- function(x, map, col = "#333333",
                            ylab = expression(-log[10]~italic(p)), ...) {
   qtl2::plot_scan1(x, map, col = col, ylab = ylab, ...)
 }
