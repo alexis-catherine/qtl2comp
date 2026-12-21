@@ -4,18 +4,23 @@
 \alias{plot.scan1comp}
 \title{Plot a composition scan}
 \usage{
-\method{plot}{scan1comp}(x, map, col = "#332288", ylab = expression(-log[10] ~ italic(p)), ...)
+\method{plot}{scan1comp}(x, map, col = "#333333", ylab = expression(-log[10] ~ italic(p)), ...)
 }
 \arguments{
 \item{x}{Output of \code{\link[=scan1comp]{scan1comp()}}.}
 
 \item{map}{Marker map, as used by qtl2.}
 
-\item{col}{Line colour.}
+\item{col}{Line colour. Defaults to dark grey, so the joint test never
+shares a colour with a part or a founder in figures that also show those.}
 
 \item{ylab}{Axis label.}
 
-\item{...}{Passed to \code{\link[qtl2:plot_scan1]{qtl2::plot_scan1()}}.}
+\item{...}{Passed to \code{\link[qtl2:plot_scan1]{qtl2::plot_scan1()}}, for example \code{bgcolor} for the
+panel background (qtl2's default is \code{"gray90"}; use \code{"white"} for a plain
+background) and \code{xlab}. Positions are in the units of \code{map}, so label
+the axis with them, such as \code{xlab = "Chr 1 position (Mb)"} for a
+physical map.}
 }
 \value{
 Nothing; draws a plot.
