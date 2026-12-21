@@ -10,3 +10,4 @@
 ^pkgdown$
 ^docs$
 ^LICENSE\.md$
+^data-raw$
