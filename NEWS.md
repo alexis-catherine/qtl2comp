@@ -28,8 +28,8 @@ Changes from the feedback on the composition QTL rerun (18-19 Dec 2026):
   and log-ratio for `scan1comp_lr()`), null fits record `rel_change`, the
   relative change in log-likelihood at the last iteration, and the
   non-convergence warning reports it.
-* New `summary()` method for `est_comp_vc()` fits: total compositional
-  heritability, its range, `gmax`, and pairwise log-ratio heritabilities
+* New `summary()` method for `est_comp_vc()` fits: the trace
+  heritability `h2_trace`, its range, g_max, and pairwise log-ratio heritabilities
   and genetic correlations, from `compcore::comp_vc_summary()`. By default
   `G` is first rescaled by the mean of `diag(2K)`, so heritabilities are
   shares of the variance in the sample; `sample_scale = FALSE` keeps the

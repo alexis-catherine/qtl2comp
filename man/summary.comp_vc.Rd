@@ -20,19 +20,26 @@ over the fitted means of the individuals.}
 \code{seed} or \code{gmax_ref}.}
 }
 \value{
-A named numeric vector: \code{h2_trace} (total compositional
-heritability), \code{h2_min}, \code{h2_max}, \code{gmax_share}, \code{gmax[part]},
+A named numeric vector: \code{h2_trace} (trace heritability, the
+genetic share of the total variance of the composition), \code{h2_min}, \code{h2_max}, \code{gmax_share}, \code{gmax[part]},
 \code{h2_logratio[a/b]}, \code{rG_logratio[a/b ~ c/d]} and, with \code{proportions},
 \code{h2_prop[part]} and \code{rG_prop[a/b]}.
 }
 \description{
 Summaries of the genetic and residual covariance from \code{\link[=est_comp_vc]{est_comp_vc()}}:
-total compositional heritability, its range over log-contrasts, the
-leading genetic direction, and the heritability of every pairwise
+the trace heritability \code{h2_trace}, its range over log-contrasts, the
+leading genetic direction g_max, and the heritability of every pairwise
 log-ratio with the genetic correlations among them. See
 \code{\link[compcore:comp_vc_summary]{compcore::comp_vc_summary()}} for each summary.
 }
 \details{
+\code{h2_trace} is \code{tr(G) / tr(G + E)}. The trace of an ilr-scale covariance
+is the sum of the clr variances, the total variance of the composition,
+so \code{h2_trace} is the share of that total that is genetic: one number
+for the whole composition, not the heritability of any one log-ratio.
+It does not depend on the ilr basis and always lies between \code{h2_min}
+and \code{h2_max}, the lowest and highest heritability of any log-contrast.
+
 \code{G} is per unit of \verb{2K}. By default it is first multiplied by the mean
 of \verb{diag(2K)} (\code{object$kinship_scale}), which puts it on the scale of
 the genetic variance among the individuals measured. Heritabilities are

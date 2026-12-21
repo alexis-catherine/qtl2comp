@@ -30,7 +30,7 @@
 #'   to the number of individuals, as with DO generation or batch. REML
 #'   removes it, as in [qtl2::est_herit()], and is the default. The two
 #'   can differ noticeably for heritability: in about 185 DO mice with
-#'   several covariates, total compositional heritability was 0.18 by ML
+#'   several covariates, `h2_trace` was 0.18 by ML
 #'   and 0.22 by REML for the same data. When comparing with ML estimates
 #'   from other software, or when the analysis plan fixes one, set `reml`
 #'   to match, and consider reporting both.
@@ -40,8 +40,8 @@
 #'   mean of `diag(2K)`: about `G` in outbred mice such as the DO, and `2G`
 #'   in inbred strains such as the CC or BXD, where `diag(K)` is 1.
 #'   [summary()][summary.comp_vc] applies that scaling by default and
-#'   returns total compositional heritability, its range over
-#'   log-contrasts, the leading genetic direction, and pairwise log-ratio
+#'   returns the trace heritability `h2_trace`, its range over
+#'   log-contrasts, the leading genetic direction g_max, and pairwise log-ratio
 #'   heritabilities and genetic correlations, from
 #'   [compcore::comp_vc_summary()].
 #'
@@ -100,10 +100,17 @@ est_comp_vc <- function(pheno, kinship, addcovar = NULL, basis = NULL,
 #' Heritability summaries of a composition
 #'
 #' Summaries of the genetic and residual covariance from [est_comp_vc()]:
-#' total compositional heritability, its range over log-contrasts, the
-#' leading genetic direction, and the heritability of every pairwise
+#' the trace heritability `h2_trace`, its range over log-contrasts, the
+#' leading genetic direction g_max, and the heritability of every pairwise
 #' log-ratio with the genetic correlations among them. See
 #' [compcore::comp_vc_summary()] for each summary.
+#'
+#' `h2_trace` is `tr(G) / tr(G + E)`. The trace of an ilr-scale covariance
+#' is the sum of the clr variances, the total variance of the composition,
+#' so `h2_trace` is the share of that total that is genetic: one number
+#' for the whole composition, not the heritability of any one log-ratio.
+#' It does not depend on the ilr basis and always lies between `h2_min`
+#' and `h2_max`, the lowest and highest heritability of any log-contrast.
 #'
 #' `G` is per unit of `2K`. By default it is first multiplied by the mean
 #' of `diag(2K)` (`object$kinship_scale`), which puts it on the scale of
@@ -123,8 +130,8 @@ est_comp_vc <- function(pheno, kinship, addcovar = NULL, basis = NULL,
 #'   over the fitted means of the individuals.
 #' @param ... Passed to [compcore::comp_vc_summary()], such as `n_mc`,
 #'   `seed` or `gmax_ref`.
-#' @return A named numeric vector: `h2_trace` (total compositional
-#'   heritability), `h2_min`, `h2_max`, `gmax_share`, `gmax[part]`,
+#' @return A named numeric vector: `h2_trace` (trace heritability, the
+#'   genetic share of the total variance of the composition), `h2_min`, `h2_max`, `gmax_share`, `gmax[part]`,
 #'   `h2_logratio[a/b]`, `rG_logratio[a/b ~ c/d]` and, with `proportions`,
 #'   `h2_prop[part]` and `rG_prop[a/b]`.
 #' @family scans
