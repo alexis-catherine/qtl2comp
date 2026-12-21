@@ -2,6 +2,14 @@
 
 ## qtl2comp 0.0.0.9001
 
+- The regression tests now run on real BXD data: the baseline 12 h
+  dark-period sleep composition (wake, NREM, REM) of 33 BXD lines from
+  Diessler et al. (2018), with GeneNetwork genotypes, in a 173 KB test
+  fixture built by `data-raw/bxd_sleep_fixture.R`. They check the chr 7
+  composition QTL (105.6 Mb, -log10 p 3.66, DBA/2J allele moves time
+  from wake to REM) and pinned permutation maxima. They replace the
+  skipped tests that waited for deconvolved BXD heart proportions.
+
 Changes from the feedback on the composition QTL rerun (18-19 Dec 2026):
 
 - Scans and permutations are several times faster (about 4 times per
