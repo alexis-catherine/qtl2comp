@@ -6,7 +6,7 @@ Authors@R: c(
     person("Alexis", "Garretson", email = "alexis.garretson@genetics.utah.edu",
            role = c("aut", "cre"),
            comment = c(ORCID = "0000-0002-7260-0131")),
-    person("Aaron", "Quinlan", role = "ctb")
+    person("Aaron", "Quinlan", role = c("aut", "ctb"))
   )
 Description: Genome scans for compositional traits (parts of a whole,
     such as cell-type proportions or body composition) in multi-parent
