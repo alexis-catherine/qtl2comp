@@ -5,6 +5,8 @@
 - **Alexis Garretson**. Author, maintainer.
   [](https://orcid.org/0000-0002-7260-0131)
 
+- **Aaron Quinlan**. Contributor.
+
 ## Citation
 
 Source:
