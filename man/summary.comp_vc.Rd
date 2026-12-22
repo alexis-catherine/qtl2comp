@@ -51,12 +51,23 @@ It does not depend on the ilr basis and always lies between \code{h2_min}
 and \code{h2_max}, the lowest and highest heritability of any log-contrast.
 
 \code{G} is per unit of \verb{2K}. By default it is first multiplied by the mean
-of \verb{diag(2K)} (\code{object$kinship_scale}), which puts it on the scale of
-the genetic variance among the individuals measured. Heritabilities are
-then the share of the variance in the sample that is genetic, as
-commonly reported. In outbred mice the factor is close to 1 and
-changes little; in inbred strains it is 2, and the heritabilities rise
-accordingly. With \code{sample_scale = FALSE}, \code{G} is used as fitted, and the
+of \verb{diag(2K)} minus the mean of the off-diagonal of \verb{2K}
+(\code{object$kinship_scale - object$kinship_shared}), which puts it on the
+scale of the genetic variance among the individuals measured.
+Heritabilities are then the share of the variance in the sample that is
+genetic. The off-diagonal matters because qtl2's kinship is well above
+zero even between unrelated mice, which share founder alleles by chance.
+The factor is about 1 in BXD strains, 1.75 in the CC, 0.9 in the DO and
+0.4 to 0.5 in an F2.
+
+With \code{subtract_shared = FALSE}, \code{G} is multiplied by the mean of
+\verb{diag(2K)} alone, as this function did before the option was added: 2 in
+inbred strains and about 1 in outbred mice. This counts the relatedness
+that all individuals share as variance among them, so it overstates the
+genetic share of the variance in the sample. Use it to reproduce
+earlier results.
+
+With \code{sample_scale = FALSE}, \code{G} is used as fitted, and the
 heritability of a log-ratio is \code{G / (G + E)}, as in \code{print()} and in
 \code{\link[qtl2:est_herit]{qtl2::est_herit()}} for a single trait.
 }

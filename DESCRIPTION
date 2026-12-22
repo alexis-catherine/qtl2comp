@@ -40,4 +40,4 @@ VignetteBuilder: knitr
 Config/testthat/edition: 3
 URL: https://alexisgarretson.com/qtl2comp/, https://github.com/alexis-catherine/qtl2comp
 BugReports: https://github.com/alexis-catherine/qtl2comp/issues
-RoxygenNote: 7.3.1
+Config/roxygen2/version: 8.1.2

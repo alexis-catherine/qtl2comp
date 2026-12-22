@@ -38,13 +38,8 @@ An object of class \code{comp_vc}: a list with \code{G}, \code{E} (ilr scale),
 \code{converged}, \code{rel_change} (the relative change in log-likelihood at
 the last iteration, to compare with \code{tol}), \code{reml}, \code{basis}, \code{ids},
 \code{fitted} (the fixed-effect prediction of each individual on the ilr
-\code{G} is per unit of \verb{2K}. By default it is first multiplied by the mean
-of \verb{diag(2K)} (\code{object$kinship_scale}), which puts it on the scale of
-the genetic variance among the individuals measured. Heritabilities are
-then the share of the variance in the sample that is genetic, as
-commonly reported. In outbred mice the factor is close to 1 and
-changes little; in inbred strains it is 2, and the heritabilities rise
-accordingly. With \code{sample_scale = FALSE}, \code{G} is used as fitted, and the
+scale), \code{kinship_scale} (the mean of \verb{diag(2K)}) and \code{kinship_shared}
+(the mean of the off-diagonal of \verb{2K}).
 }
 \description{
 Fits the multivariate linear mixed model \verb{Z = C B + u + e} to the ilr
