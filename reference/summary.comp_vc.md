@@ -112,9 +112,9 @@ vc <- est_comp_vc(sim$pheno, sim$kinship[["1"]])
 s <- summary(vc)
 s[c("h2_trace", "h2_min", "h2_max")]
 #>    h2_trace      h2_min      h2_max 
-#> 0.215968026 0.001421374 0.535226792 
+#> 0.215935957 0.001348687 0.535225441 
 # as fitted, per unit of 2K
 summary(vc, sample_scale = FALSE)["h2_trace"]
 #>  h2_trace 
-#> 0.2411802 
+#> 0.2411456 
 ```

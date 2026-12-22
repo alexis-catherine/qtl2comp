@@ -139,16 +139,16 @@ Other scans:
 sim <- sim_comp_cross(n = 80, n_chr = 1, seed = 1)
 vc <- est_comp_vc(sim$pheno, sim$kinship[["1"]])
 vc
-#> Genetic and residual covariance of 4 parts, 80 individuals; REML log-likelihood -342.51 after 300 EM iterations 
+#> Genetic and residual covariance of 4 parts, 80 individuals; REML log-likelihood -342.51 after 351 EM iterations 
 #> Heritability of pairwise log-ratios, G / (G + E) as in qtl2::est_herit() (summary() rescales G to the sample):
 #>      CM/Fib     CM/Endo    Fib/Endo   CM/Immune  Fib/Immune Endo/Immune 
-#>       0.212       0.088       0.039       0.460       0.175       0.366 
+#>       0.212       0.087       0.039       0.460       0.175       0.366 
 # heritability of every pairwise log-ratio
 compcore::variation_matrix(vc$G, vc$basis) /
   compcore::variation_matrix(vc$G + vc$E, vc$basis)
 #>                CM        Fib       Endo    Immune
-#> CM            NaN 0.21163331 0.08750439 0.4601079
-#> Fib    0.21163331        NaN 0.03910494 0.1746096
-#> Endo   0.08750439 0.03910494        NaN 0.3664840
-#> Immune 0.46010793 0.17460964 0.36648397       NaN
+#> CM            NaN 0.21161118 0.08744756 0.4600857
+#> Fib    0.21161118        NaN 0.03903415 0.1745680
+#> Endo   0.08744756 0.03903415        NaN 0.3664767
+#> Immune 0.46008569 0.17456803 0.36647667       NaN
 ```

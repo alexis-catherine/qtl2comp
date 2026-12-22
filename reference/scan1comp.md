@@ -252,7 +252,7 @@ sim <- sim_comp_cross(n = 100, n_chr = 2, seed = 1)
 out <- scan1comp(sim$genoprobs, sim$pheno, sim$kinship)
 qtl2::find_peaks(out, sim$map, threshold = 3)
 #>   lodindex lodcolumn chr pos      lod
-#> 1        1     pheno   1  24 3.724869
+#> 1        1     pheno   1  24 3.724865
 plot(out, sim$map)
 
 
