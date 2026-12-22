@@ -114,13 +114,13 @@ mice is <code>2K (x) G</code>: qtl2’s kinship <code>K</code> is the
 probability that two alleles are shared, and twice it is the additive
 relationship matrix. With two parts, <code>G / (G + E)</code> is the
 heritability <code><a href="https://rdrr.io/pkg/qtl2/man/est_herit.html" class="external-link">qtl2::est_herit()</a></code> gives for the single
-log-ratio. The diagonal of <code>2K</code> is 1 plus the inbreeding
-coefficient, so 2 in inbred strains; here it averages</p>
+log-ratio. The genetic variance among the mice measured is
+<code>G</code> times the mean of the diagonal of <code>2K</code> minus
+the mean of its off-diagonal, because relatedness that all mice share
+adds no variance among them. Here that factor is</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="va">K</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 1.123383</span></span></code></pre></div>
-<p>and the genetic variance of a typical mouse is that multiple of
-<code>G</code>.</p>
+<code class="sourceCode R"><span><span class="va">vc</span><span class="op">$</span><span class="va">kinship_scale</span> <span class="op">-</span> <span class="va">vc</span><span class="op">$</span><span class="va">kinship_shared</span></span>
+<span><span class="co">#&gt; [1] 0.8732923</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="summaries-in-one-call">Summaries in one call<a class="anchor" aria-label="anchor" href="#summaries-in-one-call"></a>
@@ -143,20 +143,22 @@ one log-ratio, and it always lies between <code>h2_min</code> and
 <code class="sourceCode R"><span><span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">vc</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">s</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"h2_trace"</span>, <span class="st">"h2_min"</span>, <span class="st">"h2_max"</span>, <span class="st">"gmax_share"</span><span class="op">)</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   h2_trace     h2_min     h2_max gmax_share </span></span>
-<span><span class="co">#&gt;      0.405      0.315      0.505      0.418</span></span>
+<span><span class="co">#&gt;      0.346      0.264      0.442      0.418</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">s</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grep</a></span><span class="op">(</span><span class="st">"^h2_logratio"</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">s</span><span class="op">)</span><span class="op">)</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      h2_logratio[CM/Fib]     h2_logratio[CM/Endo]   h2_logratio[CM/Immune] </span></span>
-<span><span class="co">#&gt;                    0.474                    0.327                    0.398 </span></span>
+<span><span class="co">#&gt;                    0.412                    0.274                    0.340 </span></span>
 <span><span class="co">#&gt;    h2_logratio[Fib/Endo]  h2_logratio[Fib/Immune] h2_logratio[Endo/Immune] </span></span>
-<span><span class="co">#&gt;                    0.422                    0.453                    0.361</span></span></code></pre></div>
+<span><span class="co">#&gt;                    0.362                    0.392                    0.305</span></span></code></pre></div>
 <p>By default <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> first multiplies <code>G</code> by
-the mean of <code>diag(2K)</code>, so that heritabilities are shares of
-the variance among the mice measured, which is what most studies report.
-In outbred mice the factor is near 1; in inbred strains it is 2, which
-raises every heritability. With <code>sample_scale = FALSE</code> it
-uses <code>G</code> as fitted, matching the printout above and
-<code><a href="https://rdrr.io/pkg/qtl2/man/est_herit.html" class="external-link">qtl2::est_herit()</a></code>; the simulated heritability of 0.4 is on
-that scale. Say which one a table reports.</p>
+that factor, so that heritabilities are shares of the variance among the
+mice measured. The factor is about 1 in BXD strains, 1.75 in the CC, 0.9
+in the DO and 0.4 to 0.5 in an F2. <code>subtract_shared = FALSE</code>
+multiplies by the mean of <code>diag(2K)</code> alone, as earlier
+versions did, which overstates that share. With
+<code>sample_scale = FALSE</code> it uses <code>G</code> as fitted,
+matching the printout above and <code><a href="https://rdrr.io/pkg/qtl2/man/est_herit.html" class="external-link">qtl2::est_herit()</a></code>; the
+simulated heritability of 0.4 is on that scale. Say which one a table
+reports.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">vc</span>, sample_scale <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">[</span><span class="st">"h2_trace"</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">#&gt; h2_trace </span></span>

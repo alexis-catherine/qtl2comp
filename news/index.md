@@ -2,6 +2,16 @@
 
 ## qtl2comp 0.0.0.9001
 
+- [`summary()`](https://rdrr.io/r/base/summary.html) of an
+  [`est_comp_vc()`](https://alexisgarretson.com/qtl2comp/reference/est_comp_vc.md)
+  fit now scales `G` by the mean of `diag(2K)` minus the mean of the
+  off-diagonal of `2K`, the genetic variance among the individuals
+  measured. It used the mean of `diag(2K)` alone, which gave
+  heritabilities that were too high (0.66 for a true 0.5 in simulated
+  BXD-like strains). `subtract_shared = FALSE` gives the earlier
+  numbers. Refit saved
+  [`est_comp_vc()`](https://alexisgarretson.com/qtl2comp/reference/est_comp_vc.md)
+  results to use the default.
 - The regression tests now run on real BXD data: the baseline 12 h
   dark-period sleep composition (wake, NREM, REM) of 33 BXD lines from
   Diessler et al. (2018), with GeneNetwork genotypes, in a 173 KB test

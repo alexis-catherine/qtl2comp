@@ -12,7 +12,13 @@ for each summary.
 
 ``` r
 # S3 method for class 'comp_vc'
-summary(object, sample_scale = TRUE, proportions = FALSE, ...)
+summary(
+  object,
+  sample_scale = TRUE,
+  proportions = FALSE,
+  subtract_shared = TRUE,
+  ...
+)
 ```
 
 ## Arguments
@@ -24,7 +30,7 @@ summary(object, sample_scale = TRUE, proportions = FALSE, ...)
 
 - sample_scale:
 
-  If `TRUE` (default), multiply `G` by the mean of `diag(2K)` first; see
+  If `TRUE` (default), put `G` on the scale of the sample first; see
   Details.
 
 - proportions:
@@ -33,6 +39,12 @@ summary(object, sample_scale = TRUE, proportions = FALSE, ...)
   proportions, by
   [`compcore::comp_to_proportion()`](https://alexisgarretson.com/compcore/reference/comp_to_proportion.html)
   over the fitted means of the individuals.
+
+- subtract_shared:
+
+  If `TRUE` (default), leave out the relatedness that all individuals
+  share when scaling `G`. `FALSE` gives the scaling used before this
+  option was added. Ignored with `sample_scale = FALSE`.
 
 - ...:
 
@@ -89,7 +101,7 @@ vc <- est_comp_vc(sim$pheno, sim$kinship[["1"]])
 s <- summary(vc)
 s[c("h2_trace", "h2_min", "h2_max")]
 #>    h2_trace      h2_min      h2_max 
-#> 0.261795282 0.001736019 0.597241894 
+#> 0.215935957 0.001348687 0.535225441 
 # as fitted, per unit of 2K
 summary(vc, sample_scale = FALSE)["h2_trace"]
 #>  h2_trace 

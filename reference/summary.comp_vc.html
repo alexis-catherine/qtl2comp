@@ -65,7 +65,13 @@ log-ratio with the genetic correlations among them. See
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="co"># S3 method for class 'comp_vc'</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">object</span>, sample_scale <span class="op">=</span> <span class="cn">TRUE</span>, proportions <span class="op">=</span> <span class="cn">FALSE</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span></span>
+<span>  <span class="va">object</span>,</span>
+<span>  sample_scale <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  proportions <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  subtract_shared <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -77,14 +83,20 @@ log-ratio with the genetic correlations among them. See
 
 
 <dt id="arg-sample-scale">sample_scale<a class="anchor" aria-label="anchor" href="#arg-sample-scale"></a></dt>
-<dd><p>If <code>TRUE</code> (default), multiply <code>G</code> by the mean of
-<code>diag(2K)</code> first; see Details.</p></dd>
+<dd><p>If <code>TRUE</code> (default), put <code>G</code> on the scale of the
+sample first; see Details.</p></dd>
 
 
 <dt id="arg-proportions">proportions<a class="anchor" aria-label="anchor" href="#arg-proportions"></a></dt>
 <dd><p>If <code>TRUE</code>, add heritabilities and genetic
 correlations of the proportions, by <code><a href="https://alexisgarretson.com/compcore/reference/comp_to_proportion.html" class="external-link">compcore::comp_to_proportion()</a></code>
 over the fitted means of the individuals.</p></dd>
+
+
+<dt id="arg-subtract-shared">subtract_shared<a class="anchor" aria-label="anchor" href="#arg-subtract-shared"></a></dt>
+<dd><p>If <code>TRUE</code> (default), leave out the relatedness
+that all individuals share when scaling <code>G</code>. <code>FALSE</code> gives the scaling
+used before this option was added. Ignored with <code>sample_scale = FALSE</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -138,7 +150,7 @@ heritability of a log-ratio is <code>G / (G + E)</code>, as in <code><a href="ht
 <span class="r-in"><span><span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">vc</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">s</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"h2_trace"</span>, <span class="st">"h2_min"</span>, <span class="st">"h2_max"</span><span class="op">)</span><span class="op">]</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    h2_trace      h2_min      h2_max </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.261795282 0.001736019 0.597241894 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 0.215935957 0.001348687 0.535225441 </span>
 <span class="r-in"><span><span class="co"># as fitted, per unit of 2K</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">vc</span>, sample_scale <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">[</span><span class="st">"h2_trace"</span><span class="op">]</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  h2_trace </span>

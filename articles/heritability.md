@@ -49,16 +49,16 @@ genetic covariance among mice is `2K (x) G`: qtl2’s kinship `K` is the
 probability that two alleles are shared, and twice it is the additive
 relationship matrix. With two parts, `G / (G + E)` is the heritability
 [`qtl2::est_herit()`](https://rdrr.io/pkg/qtl2/man/est_herit.html) gives
-for the single log-ratio. The diagonal of `2K` is 1 plus the inbreeding
-coefficient, so 2 in inbred strains; here it averages
+for the single log-ratio. The genetic variance among the mice measured
+is `G` times the mean of the diagonal of `2K` minus the mean of its
+off-diagonal, because relatedness that all mice share adds no variance
+among them. Here that factor is
 
 ``` r
 
-mean(diag(2 * K))
-#> [1] 1.123383
+vc$kinship_scale - vc$kinship_shared
+#> [1] 0.8732923
 ```
-
-and the genetic variance of a typical mouse is that multiple of `G`.
 
 ## Summaries in one call
 
@@ -81,20 +81,22 @@ always lies between `h2_min` and `h2_max`.
 s <- summary(vc)
 round(s[c("h2_trace", "h2_min", "h2_max", "gmax_share")], 3)
 #>   h2_trace     h2_min     h2_max gmax_share 
-#>      0.405      0.315      0.505      0.418
+#>      0.346      0.264      0.442      0.418
 round(s[grep("^h2_logratio", names(s))], 3)
 #>      h2_logratio[CM/Fib]     h2_logratio[CM/Endo]   h2_logratio[CM/Immune] 
-#>                    0.474                    0.327                    0.398 
+#>                    0.412                    0.274                    0.340 
 #>    h2_logratio[Fib/Endo]  h2_logratio[Fib/Immune] h2_logratio[Endo/Immune] 
-#>                    0.422                    0.453                    0.361
+#>                    0.362                    0.392                    0.305
 ```
 
 By default [`summary()`](https://rdrr.io/r/base/summary.html) first
-multiplies `G` by the mean of `diag(2K)`, so that heritabilities are
-shares of the variance among the mice measured, which is what most
-studies report. In outbred mice the factor is near 1; in inbred strains
-it is 2, which raises every heritability. With `sample_scale = FALSE` it
-uses `G` as fitted, matching the printout above and
+multiplies `G` by that factor, so that heritabilities are shares of the
+variance among the mice measured. The factor is about 1 in BXD strains,
+1.75 in the CC, 0.9 in the DO and 0.4 to 0.5 in an F2.
+`subtract_shared = FALSE` multiplies by the mean of `diag(2K)` alone, as
+earlier versions did, which overstates that share. With
+`sample_scale = FALSE` it uses `G` as fitted, matching the printout
+above and
 [`qtl2::est_herit()`](https://rdrr.io/pkg/qtl2/man/est_herit.html); the
 simulated heritability of 0.4 is on that scale. Say which one a table
 reports.

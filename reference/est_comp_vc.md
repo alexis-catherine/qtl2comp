@@ -65,8 +65,14 @@ An object of class `comp_vc`: a list with `G`, `E` (ilr scale), `B`
 (fixed effects), `loglik` (restricted with REML), `n_iter`, `converged`,
 `rel_change` (the relative change in log-likelihood at the last
 iteration, to compare with `tol`), `reml`, `basis`, `ids`, `fitted` (the
-fixed-effect prediction of each individual on the ilr scale) and
-`kinship_scale` (the mean of `diag(2K)`).
+fixed-effect prediction of each individual on the ilr `G` is per unit of
+`2K`. By default it is first multiplied by the mean of `diag(2K)`
+(`object$kinship_scale`), which puts it on the scale of the genetic
+variance among the individuals measured. Heritabilities are then the
+share of the variance in the sample that is genetic, as commonly
+reported. In outbred mice the factor is close to 1 and changes little;
+in inbred strains it is 2, and the heritabilities rise accordingly. With
+`sample_scale = FALSE`, `G` is used as fitted, and the
 
 ## Details
 
@@ -100,9 +106,11 @@ consider reporting both.
 ## Heritability summaries
 
 `G` is per unit of `2K`, so the genetic covariance among the individuals
-measured is `G` times the mean of `diag(2K)`: about `G` in outbred mice
-such as the DO, and `2G` in inbred strains such as the CC or BXD, where
-`diag(K)` is 1.
+measured is `G` times the mean of `diag(2K)` minus the mean of the
+off-diagonal of `2K`. Relatedness that all individuals share moves them
+together, so it adds no variance among them. The factor depends on the
+population: about 1 in BXD strains, 1.75 in the CC, 0.9 in the DO and
+0.4 to 0.5 in an F2.
 [summary()](https://alexisgarretson.com/qtl2comp/reference/summary.comp_vc.md)
 applies that scaling by default and returns the trace heritability
 `h2_trace`, its range over log-contrasts, the leading genetic direction
