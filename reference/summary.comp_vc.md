@@ -69,13 +69,24 @@ does not depend on the ilr basis and always lies between `h2_min` and
 `h2_max`, the lowest and highest heritability of any log-contrast.
 
 `G` is per unit of `2K`. By default it is first multiplied by the mean
-of `diag(2K)` (`object$kinship_scale`), which puts it on the scale of
-the genetic variance among the individuals measured. Heritabilities are
-then the share of the variance in the sample that is genetic, as
-commonly reported. In outbred mice the factor is close to 1 and changes
-little; in inbred strains it is 2, and the heritabilities rise
-accordingly. With `sample_scale = FALSE`, `G` is used as fitted, and the
-heritability of a log-ratio is `G / (G + E)`, as in
+of `diag(2K)` minus the mean of the off-diagonal of `2K`
+(`object$kinship_scale - object$kinship_shared`), which puts it on the
+scale of the genetic variance among the individuals measured.
+Heritabilities are then the share of the variance in the sample that is
+genetic. The off-diagonal matters because qtl2's kinship is well above
+zero even between unrelated mice, which share founder alleles by chance.
+The factor is about 1 in BXD strains, 1.75 in the CC, 0.9 in the DO and
+0.4 to 0.5 in an F2.
+
+With `subtract_shared = FALSE`, `G` is multiplied by the mean of
+`diag(2K)` alone, as this function did before the option was added: 2 in
+inbred strains and about 1 in outbred mice. This counts the relatedness
+that all individuals share as variance among them, so it overstates the
+genetic share of the variance in the sample. Use it to reproduce earlier
+results.
+
+With `sample_scale = FALSE`, `G` is used as fitted, and the heritability
+of a log-ratio is `G / (G + E)`, as in
 [`print()`](https://rdrr.io/r/base/print.html) and in
 [`qtl2::est_herit()`](https://rdrr.io/pkg/qtl2/man/est_herit.html) for a
 single trait.
@@ -101,9 +112,9 @@ vc <- est_comp_vc(sim$pheno, sim$kinship[["1"]])
 s <- summary(vc)
 s[c("h2_trace", "h2_min", "h2_max")]
 #>    h2_trace      h2_min      h2_max 
-#> 0.215935957 0.001348687 0.535225441 
+#> 0.215968026 0.001421374 0.535226792 
 # as fitted, per unit of 2K
 summary(vc, sample_scale = FALSE)["h2_trace"]
 #>  h2_trace 
-#> 0.2411456 
+#> 0.2411802 
 ```
