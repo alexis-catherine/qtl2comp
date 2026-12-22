@@ -37,8 +37,10 @@
 #'
 #' @section Heritability summaries: `G` is per unit of `2K`, so the
 #'   genetic covariance among the individuals measured is `G` times the
-#'   mean of `diag(2K)`: about `G` in outbred mice such as the DO, and `2G`
-#'   in inbred strains such as the CC or BXD, where `diag(K)` is 1.
+#'   mean of `diag(2K)` minus the mean of the off-diagonal of `2K`.
+#'   Relatedness that all individuals share moves them together, so it adds
+#'   no variance among them. The factor depends on the population: about 1
+#'   in BXD strains, 1.75 in the CC, 0.9 in the DO and 0.4 to 0.5 in an F2.
 #'   [summary()][summary.comp_vc] applies that scaling by default and
 #'   returns the trace heritability `h2_trace`, its range over
 #'   log-contrasts, the leading genetic direction g_max, and pairwise log-ratio
@@ -65,7 +67,13 @@
 #'   `converged`, `rel_change` (the relative change in log-likelihood at
 #'   the last iteration, to compare with `tol`), `reml`, `basis`, `ids`,
 #'   `fitted` (the fixed-effect prediction of each individual on the ilr
-#'   scale) and `kinship_scale` (the mean of `diag(2K)`).
+#'   `G` is per unit of `2K`. By default it is first multiplied by the mean
+#'   of `diag(2K)` (`object$kinship_scale`), which puts it on the scale of
+#'   the genetic variance among the individuals measured. Heritabilities are
+#'   then the share of the variance in the sample that is genetic, as
+#'   commonly reported. In outbred mice the factor is close to 1 and
+#'   changes little; in inbred strains it is 2, and the heritabilities rise
+#'   accordingly. With `sample_scale = FALSE`, `G` is used as fitted, and the
 #' @family scans
 #' @export
 #' @examples
@@ -92,7 +100,11 @@ est_comp_vc <- function(pheno, kinship, addcovar = NULL, basis = NULL,
   fit$basis <- basis
   fit$ids <- ids
   fit$fitted <- C %*% fit$B
-  fit$kinship_scale <- mean(diag(2 * kinship[ids, ids]))
+  A <- 2 * kinship[ids, ids]
+  fit$kinship_scale <- mean(diag(A))
+  # Relatedness that all individuals share, which adds no variance among them.
+  fit$kinship_shared <- mean(A[upper.tri(A)])
+  
   class(fit) <- "comp_vc"
   fit
 }
@@ -123,11 +135,14 @@ est_comp_vc <- function(pheno, kinship, addcovar = NULL, basis = NULL,
 #' [qtl2::est_herit()] for a single trait.
 #'
 #' @param object Output of [est_comp_vc()].
-#' @param sample_scale If `TRUE` (default), multiply `G` by the mean of
-#'   `diag(2K)` first; see Details.
+#' @param sample_scale If `TRUE` (default), put `G` on the scale of the
+#'   sample first; see Details.
 #' @param proportions If `TRUE`, add heritabilities and genetic
 #'   correlations of the proportions, by [compcore::comp_to_proportion()]
 #'   over the fitted means of the individuals.
+#' @param subtract_shared If `TRUE` (default), leave out the relatedness
+#'   that all individuals share when scaling `G`. `FALSE` gives the scaling
+#'   used before this option was added. Ignored with `sample_scale = FALSE`.
 #' @param ... Passed to [compcore::comp_vc_summary()], such as `n_mc`,
 #'   `seed` or `gmax_ref`.
 #' @return A named numeric vector: `h2_trace` (trace heritability, the
@@ -144,10 +159,15 @@ est_comp_vc <- function(pheno, kinship, addcovar = NULL, basis = NULL,
 #' # as fitted, per unit of 2K
 #' summary(vc, sample_scale = FALSE)["h2_trace"]
 summary.comp_vc <- function(object, sample_scale = TRUE,
-                            proportions = FALSE, ...) {
-  scale <- if (sample_scale) object$kinship_scale else 1
-  if (is.null(scale)) {
-    stop("`object` has no `kinship_scale`; refit it with this version of ",
+                            proportions = FALSE, subtract_shared = TRUE,
+                            ...) {
+  scale <- 1
+  if (sample_scale) {
+    scale <- object$kinship_scale
+    if (subtract_shared) scale <- scale - object$kinship_shared
+  }
+  if (length(scale) == 0) {
+    stop("`object` lacks the kinship scale; refit it with this version of ",
          "est_comp_vc().", call. = FALSE)
   }
   compcore::comp_vc_summary(object$G * scale, object$E, object$basis,

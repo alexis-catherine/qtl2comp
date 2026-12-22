@@ -89,8 +89,14 @@ test_that("summary() of est_comp_vc() rescales G by the kinship diagonal", {
   vc <- est_comp_vc(sim$pheno, K)
   expect_equal(vc$kinship_scale, mean(diag(2 * K)))
   expect_equal(dim(vc$fitted), c(80, ncol(sim$pheno) - 1))
-  s <- summary(vc)
+  # The default leaves out shared relatedness; the flag turns that off.
+  expect_equal(vc$kinship_shared, mean((2 * K)[upper.tri(K)]))
+  centred <- vc$G * (vc$kinship_scale - vc$kinship_shared)
+  expect_equal(unname(summary(vc)["h2_trace"]),
+               sum(diag(centred)) / sum(diag(centred + vc$E)))
+  s <- summary(vc, subtract_shared = FALSE)
   s1 <- summary(vc, sample_scale = FALSE)
+  expect_equal(s1, summary(vc, sample_scale = FALSE, subtract_shared = FALSE))
   G <- vc$G * vc$kinship_scale
   expect_equal(unname(s["h2_trace"]),
                sum(diag(G)) / sum(diag(G + vc$E)))

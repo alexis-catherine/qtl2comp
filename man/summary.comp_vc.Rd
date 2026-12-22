@@ -4,17 +4,27 @@
 \alias{summary.comp_vc}
 \title{Heritability summaries of a composition}
 \usage{
-\method{summary}{comp_vc}(object, sample_scale = TRUE, proportions = FALSE, ...)
+\method{summary}{comp_vc}(
+  object,
+  sample_scale = TRUE,
+  proportions = FALSE,
+  subtract_shared = TRUE,
+  ...
+)
 }
 \arguments{
 \item{object}{Output of \code{\link[=est_comp_vc]{est_comp_vc()}}.}
 
-\item{sample_scale}{If \code{TRUE} (default), multiply \code{G} by the mean of
-\verb{diag(2K)} first; see Details.}
+\item{sample_scale}{If \code{TRUE} (default), put \code{G} on the scale of the
+sample first; see Details.}
 
 \item{proportions}{If \code{TRUE}, add heritabilities and genetic
 correlations of the proportions, by \code{\link[compcore:comp_to_proportion]{compcore::comp_to_proportion()}}
 over the fitted means of the individuals.}
+
+\item{subtract_shared}{If \code{TRUE} (default), leave out the relatedness
+that all individuals share when scaling \code{G}. \code{FALSE} gives the scaling
+used before this option was added. Ignored with \code{sample_scale = FALSE}.}
 
 \item{...}{Passed to \code{\link[compcore:comp_vc_summary]{compcore::comp_vc_summary()}}, such as \code{n_mc},
 \code{seed} or \code{gmax_ref}.}

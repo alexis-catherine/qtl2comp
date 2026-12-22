@@ -49,7 +49,8 @@ Useful links:
 
 Authors:
 \itemize{
-  \item Aaron Quinlan [contributor]
+  \item Alexis Garretson \email{alexis.garretson@genetics.utah.edu} (\href{https://orcid.org/0000-0002-7260-0131}{ORCID})
+  \item Aaron Quinlan (\href{https://orcid.org/0000-0003-1756-0859}{ORCID}) [contributor]
 }
 
 }

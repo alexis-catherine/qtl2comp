@@ -38,7 +38,13 @@ An object of class \code{comp_vc}: a list with \code{G}, \code{E} (ilr scale),
 \code{converged}, \code{rel_change} (the relative change in log-likelihood at
 the last iteration, to compare with \code{tol}), \code{reml}, \code{basis}, \code{ids},
 \code{fitted} (the fixed-effect prediction of each individual on the ilr
-scale) and \code{kinship_scale} (the mean of \verb{diag(2K)}).
+\code{G} is per unit of \verb{2K}. By default it is first multiplied by the mean
+of \verb{diag(2K)} (\code{object$kinship_scale}), which puts it on the scale of
+the genetic variance among the individuals measured. Heritabilities are
+then the share of the variance in the sample that is genetic, as
+commonly reported. In outbred mice the factor is close to 1 and
+changes little; in inbred strains it is 2, and the heritabilities rise
+accordingly. With \code{sample_scale = FALSE}, \code{G} is used as fitted, and the
 }
 \description{
 Fits the multivariate linear mixed model \verb{Z = C B + u + e} to the ilr
@@ -77,8 +83,10 @@ to match, and consider reporting both.
 \section{Heritability summaries}{
  \code{G} is per unit of \verb{2K}, so the
 genetic covariance among the individuals measured is \code{G} times the
-mean of \verb{diag(2K)}: about \code{G} in outbred mice such as the DO, and \verb{2G}
-in inbred strains such as the CC or BXD, where \code{diag(K)} is 1.
+mean of \verb{diag(2K)} minus the mean of the off-diagonal of \verb{2K}.
+Relatedness that all individuals share moves them together, so it adds
+no variance among them. The factor depends on the population: about 1
+in BXD strains, 1.75 in the CC, 0.9 in the DO and 0.4 to 0.5 in an F2.
 \link[=summary.comp_vc]{summary()} applies that scaling by default and
 returns the trace heritability \code{h2_trace}, its range over
 log-contrasts, the leading genetic direction g_max, and pairwise log-ratio
